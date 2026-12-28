@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 2026.12.28.06
+
+- Ajutor: manualul în aplicație, cu cuprins, și îndrumarul fiecărei pagini în butonul „?” din bara de sus; manualul acoperă și corespondenții și administrarea
+- Manual de utilizare
+
 ## 2026.12.28.05
 
 - Interfață: chenare de câmp mai vizibile, acțiunile documentului mai sus pe telefon, meniu „⋯” pentru fișiere, câmpuri obligatorii marcate, un singur buton principal, butoane de 44 px pe telefon, încărcare automată la contracte
