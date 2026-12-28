@@ -80,6 +80,6 @@ systemctl daemon-reload && systemctl enable --now registratura-deploy.timer
 
 Copyright © 2026 Platinium Network SRL
 
-Registratură este software liber: îl poți folosi, modifica și redistribui în condițiile [GNU Affero General Public License, versiunea 3](LICENSE). Dacă oferi unor utilizatori o versiune modificată prin rețea (de exemplu, ca serviciu web), trebuie să le pui la dispoziție și codul sursă al acelei versiuni.
+Aplicația registratură este software liber: îl poți folosi, modifica și redistribui în condițiile [GNU Affero General Public License, versiunea 3](LICENSE). Dacă oferi unor utilizatori o versiune modificată prin rețea (de exemplu, ca serviciu web), trebuie să le pui la dispoziție și codul sursă al acelei versiuni.
 
 Programul este oferit fără nicio garanție. Componentele terțe (generatorul de coduri QR, fontul Archivo) au licențele lor, în [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
