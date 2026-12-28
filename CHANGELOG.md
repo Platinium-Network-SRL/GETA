@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 2026.12.28.07
+
+- Ajutor în meniul din stânga
+
 ## 2026.12.28.06
 
 - Ajutor: manualul în aplicație, cu cuprins, și îndrumarul fiecărei pagini în butonul „?” din bara de sus; manualul acoperă și corespondenții și administrarea
