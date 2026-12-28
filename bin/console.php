@@ -32,6 +32,12 @@ function self_test(): array
         Db::q('UPDATE documents SET department_id=? WHERE id IN (?,?)', [$dep1, $a, $b]);
         $num = Db::pairs('SELECT id, number FROM documents WHERE id IN (?,?)', [$a, $b]);
         $ok($num[$a] === 1 && $num[$b] === 2, 'numerotare: registrul nou trebuia să dea 1 și 2, a dat ' . implode(' și ', $num));
+        // prelungirea pornește de la data inițială (30.03), nu de la data salvată deja alunecată (31.03)
+        $cid = Db::insert('contracts', ['partner_name' => $t, 'subject' => $t, 'end_date' => '2000-03-31', 'end_date_initial' => '2000-03-30', 'auto_renew' => 1, 'renew_months' => 12,
+            'guarantees' => '', 'notes' => '', 'custom' => '[]', 'search_text' => '', 'created_by' => $clerk['id'], 'created_at' => now(), 'updated_at' => now()]);
+        Contracts::reminders();
+        $end = (string) Db::val('SELECT end_date FROM contracts WHERE id=?', [$cid]);
+        $ok(substr($end, 5) === '03-30' && $end >= date('Y-m-d'), "prelungire automată: a dat $end, trebuia 30 martie dintr-un an viitor");
         $ok(Docs::find($b, $clerk) !== null, 'acces: cel care înregistrează nu își vede documentul');
         $ok(Docs::find($a, $chief) !== null, 'acces: șeful nu vede documentul obișnuit din departamentul lui');
         $ok(Docs::find($b, $chief) === null, 'acces: șeful vede un document confidențial fără dreptul de confidențial');

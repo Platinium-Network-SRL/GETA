@@ -172,7 +172,7 @@ final class Contracts
         $stored = Files::store($files);
         try {
             return Db::tx(function () use ($row, $stored) {
-                $row += ['status' => 'activ', 'created_by' => Auth::id(), 'created_at' => now(), 'updated_at' => now()];
+                $row += ['end_date_initial' => $row['end_date'], 'status' => 'activ', 'created_by' => Auth::id(), 'created_at' => now(), 'updated_at' => now()];
                 $row['search_text'] = self::searchText($row);
                 $id = Db::insert('contracts', $row);
                 self::attach($id, $stored, 'contract');
@@ -209,6 +209,8 @@ final class Contracts
         }
         $row['custom'] = json_encode(array_filter($newC, fn($v) => $v !== null), JSON_UNESCAPED_UNICODE);
         if (!$diff) return;
+        // data nouă sau altă perioadă: prelungirile se calculează de acum de la data salvată
+        if ((string) $c['end_date'] !== (string) $row['end_date'] || (string) $c['renew_months'] !== (string) $row['renew_months']) $row['end_date_initial'] = $row['end_date'];
         Db::tx(function () use ($c, $row, $version, $diff) {
             $row['search_text'] = self::searchText($row + $c);
             $row['updated_at'] = now();
@@ -290,9 +292,9 @@ final class Contracts
     {
         $today = date('Y-m-d');
         foreach (Db::all(self::SELECT . " WHERE c.status='activ' AND c.end_date IS NOT NULL AND c.auto_renew=1 AND c.renew_months>0 AND c.end_date<?", [$today]) as $c) {
-            $end = $c['end_date'];
-            // de fiecare dată de la data inițială, ca ziua să nu alunece de la o prelungire la alta
-            $k = 0; do $end = self::addMonths($c['end_date'], ++$k * (int) $c['renew_months']); while ($end < $today);
+            // de la data de expirare inițială, cu un multiplu al perioadei: ziua nu alunecă de la o prelungire la alta
+            $from = $c['end_date_initial'] ?? $c['end_date'];
+            $k = 0; do $end = self::addMonths($from, ++$k * (int) $c['renew_months']); while ($end < $today);
             Db::q('UPDATE contracts SET end_date=?, updated_at=?, version=version+1 WHERE id=? AND end_date=?', [$end, now(), $c['id'], $c['end_date']]);
             Audit::log('contract.prelungit', 'contract', (int) $c['id'], ['expira la' => [d($c['end_date']), d($end)], 'mod' => 'automat']);
             self::notify($c, 'Prelungit automat până la ' . d($end), "renew-{$c['id']}-$end");

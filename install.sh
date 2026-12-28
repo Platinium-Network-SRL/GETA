@@ -26,7 +26,6 @@ svc mariadb start
 echo "== Cod în $APP"
 mkdir -p "$APP"
 APPLIED=$(ls "$APP/sql/migrations" 2>/dev/null || true)   # migrările versiunii instalate deja
-for d in public src views sql bin docs; do rm -rf "${APP:?}/$d"; cp -r "$SRC/$d" "$APP/"; done
 mkdir -p "$APP"/config "$APP"/storage/{files,sessions,logs}
 cp "$SRC/config/config.sample.php" "$APP/config/"
 
@@ -40,6 +39,8 @@ fi
 for f in "$SRC"/sql/migrations/*.sql; do
   if [ -f "$f" ] && { [ $FRESH = 1 ] || ! grep -qxF "${f##*/}" <<< "$APPLIED"; }; then mariadb "$DB" < "$f"; fi
 done
+# codul se copiază după migrări: o migrare eșuată nu ajunge în lista celor aplicate și se reia la rularea următoare
+for d in public src views sql bin docs; do rm -rf "${APP:?}/$d"; cp -r "$SRC/$d" "$APP/"; done
 if [ ! -f "$APP/config/config.php" ]; then
   [ $FRESH = 1 ] || { echo "Baza de date există, dar config.php lipsește. Restaurează config.php din backup (conține app_key)."; exit 1; }
   DBPASS=$(openssl rand -hex 24)
