@@ -11,7 +11,8 @@ Această abordare reduce suprafața de atac și dependența de terți și permit
 Server sau container LXC curat, Debian 12/13 ori Ubuntu 22.04/24.04 (2 vCPU, 2 GB RAM; discul după volumul scanărilor).
 
 ```bash
-unzip registratura.zip && cd registratura
+git clone https://github.com/Platinium-Network-SRL/registratura.git && cd registratura
+git checkout "$(git tag -l 'v*' --sort=-v:refname | head -1)"    # ultima versiune publicată
 sudo ./install.sh --domain registratura.firma.ro --company "Firma SRL" --admin admin --admin-name "Prenume Nume"
 ```
 
@@ -32,7 +33,7 @@ Reverse proxy-ul trebuie să trimită `Host` și `X-Forwarded-For`.
 3. **Departamente**, apoi **Utilizatori**. Fiecare cont primește o parolă temporară, afișată o singură dată.
 4. **Tipuri de documente**: verifică termenele de rezolvare și de păstrare. Cele inițiale sunt orientative; pune-le în acord cu nomenclatorul arhivistic al companiei.
 
-Administrare, backup, restaurare, e-mail, antivirus: `docs/ADMINISTRARE.md`.
+Administrare, backup, restaurare, e-mail, antivirus: `docs/ADMINISTRARE.md`. Autentificarea prin Active Directory se configurează din **Setări**.
 
 ## Rulare locală cu Docker
 
@@ -42,39 +43,17 @@ docker compose up -d --build
 docker compose exec -u www-data app php bin/console.php create-admin admin "Administrator"
 ```
 
-Aplicația este la http://localhost:8080, iar ultima comandă afișează parola temporară. Codul din `public`, `src`, `views` și `bin` este montat direct, deci modificările se văd fără reconstruirea imaginii.
+Aplicația este la http://localhost:8080 (portul se schimbă cu `HTTP_PORT` în `.env`), iar ultima comandă afișează parola temporară. Codul din `public`, `src`, `views` și `bin` este montat direct, deci modificările se văd fără reconstruirea imaginii.
 
 - Oprire: `docker compose down`. Cu `-v` se șterg și baza de date, și fișierele.
 - `sql/` se aplică doar la prima pornire, pe un volum gol.
 - Erori: `docker compose logs` și `docker compose exec app sh -c 'tail storage/logs/*.log'`.
 
-## Publicare pe server
+## Versiuni și actualizare
 
-Lucrezi și faci push pe `main` oricât; serverul instalează doar ce ajunge pe ramura `production`:
+Versiunile au forma `AAAA.LL.ZZ.NN` (data publicării și numărul ei din acea zi). Lista lor, cu modificările fiecăreia, este în [Releases](https://github.com/Platinium-Network-SRL/registratura/releases) și în `CHANGELOG.md`. Versiunea instalată apare în meniul aplicației.
 
-```bash
-git push                          # main: doar în GitHub
-git push origin main:production   # publicare: serverul o preia în cel mult 3 minute
-```
-
-Pe server, `registratura-deploy.timer` verifică ramura la 3 minute, cu o cheie de deploy doar pentru citire. La un commit nou: verifică sintaxa PHP, face backup, înlocuiește `public src views sql bin docs` în `/opt/registratura`, apoi verifică pagina de login. Dacă verificarea eșuează, revine singur la versiunea anterioară și nu mai reîncearcă acel commit.
-
-```bash
-ssh root@SERVER journalctl -u registratura-deploy -n 20   # ce s-a întâmplat
-ssh root@SERVER registratura-deploy --retry               # reîncearcă un commit eșuat
-ssh root@SERVER registratura-deploy --schema-ok           # după aplicarea manuală a modificărilor din sql/
-```
-
-Dacă `sql/` s-a schimbat, publicarea se oprește până aplici manual migrarea în baza de date. `config.php`, `storage/`, nginx și PHP-FPM nu sunt atinse; schimbările lor cer `install.sh`.
-
-Fișierele sunt în `deploy/`. Pe un server nou, după `install.sh`: cheia `/root/.ssh/registratura_deploy` adăugată ca deploy key în GitHub, `mkdir -m 700 /var/lib/registratura-deploy && ssh-keyscan github.com > /var/lib/registratura-deploy/known_hosts`, apoi:
-
-```bash
-install -m 755 deploy/registratura-deploy /usr/local/sbin/
-install -m 644 deploy/registratura-deploy.conf /etc/          # completează REPO și domeniul din HEALTH
-install -m 644 deploy/registratura-deploy.{service,timer} /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now registratura-deploy.timer
-```
+Actualizarea se poate face manual, rulând din nou `install.sh` din versiunea nouă, sau automat: serverul preia singur fiecare versiune publicată, cu verificare și revenire la versiunea anterioară dacă ceva nu merge. Pașii sunt în `docs/publicare.md`.
 
 ## Modificări ale codului
 

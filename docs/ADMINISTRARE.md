@@ -64,7 +64,9 @@ mariadb -e "ALTER USER registratura@localhost IDENTIFIED BY '$P'"
 
 ## Actualizare
 
-Rulează din nou `install.sh --domain ...` din arhiva nouă. Datele, `config.php` și configurația nginx se păstrează.
+Manual: preia versiunea nouă (`git fetch --tags && git checkout vAAAA.LL.ZZ.NN`) și rulează din nou `install.sh --domain ...`. Datele, `config.php` și configurația nginx se păstrează.
+
+Automat, la fiecare versiune publicată: `docs/publicare.md`.
 
 ## Limite
 

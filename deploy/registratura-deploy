@@ -1,5 +1,6 @@
 #!/bin/bash
-# Preia ramura de producție din GitHub și o instalează în /opt/registratura.
+# Preia din Git ramura configurată (BRANCH) sau, cu BRANCH=@versiuni, ultima versiune publicată (tag v*),
+# și o instalează în /opt/registratura.
 #   registratura-deploy                  rulat de timer; nu face nimic dacă nu există commit nou
 #   registratura-deploy --schema-ok      continuă deși sql/ s-a schimbat (după aplicarea manuală a migrării)
 #   registratura-deploy --retry          reîncearcă un commit care a eșuat
@@ -13,11 +14,21 @@ exec 9>"$STATE/lock"; flock -n 9 || exit 0
 export GIT_SSH_COMMAND="ssh -i /root/.ssh/registratura_deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$STATE/known_hosts"
 G=(git --git-dir="$STATE/repo.git")
 [ -d "$STATE/repo.git" ] || git init -q --bare "$STATE/repo.git"
-# ramura apare la prima publicare; până atunci nu e nimic de făcut (codul 2 = ramură inexistentă)
-rc=0; git ls-remote -q --exit-code --heads "$REPO" "refs/heads/$BRANCH" >/dev/null || rc=$?
-[ $rc != 2 ] || { echo "Ramura $BRANCH nu există încă în GitHub."; exit 0; }
-[ $rc = 0 ] || { echo "Nu pot citi repo-ul din GitHub."; exit 1; }
-"${G[@]}" fetch -q --no-tags "$REPO" "+refs/heads/$BRANCH:refs/heads/deploy"
+if [ "$BRANCH" = @versiuni ]; then
+  # ultima versiune publicată: tag-urile vAAAA.LL.ZZ.NN se ordonează corect ca versiuni
+  rc=0; TAGS=$(git ls-remote -q --tags --refs "$REPO" 'refs/tags/v*') || rc=$?
+  [ $rc = 0 ] || { echo "Nu pot citi repo-ul din Git."; exit 1; }
+  TAG=$(awk '{sub("refs/tags/", "", $2); print $2}' <<< "$TAGS" | sort -V | tail -1)
+  [ -n "$TAG" ] || { echo "Nicio versiune publicată încă."; exit 0; }
+  "${G[@]}" fetch -q --no-tags "$REPO" "+refs/tags/$TAG:refs/tags/$TAG"
+  "${G[@]}" update-ref refs/heads/deploy "$TAG^{commit}"
+else
+  # ramura apare la prima publicare; până atunci nu e nimic de făcut (codul 2 = ramură inexistentă)
+  rc=0; git ls-remote -q --exit-code --heads "$REPO" "refs/heads/$BRANCH" >/dev/null || rc=$?
+  [ $rc != 2 ] || { echo "Ramura $BRANCH nu există încă în Git."; exit 0; }
+  [ $rc = 0 ] || { echo "Nu pot citi repo-ul din Git."; exit 1; }
+  "${G[@]}" fetch -q --no-tags "$REPO" "+refs/heads/$BRANCH:refs/heads/deploy"
+fi
 NEW=$("${G[@]}" rev-parse refs/heads/deploy)
 [ "$NEW" != "$(cat "$STATE/deployed" 2>/dev/null || true)" ] || exit 0
 [ $RETRY = 1 ] || [ "$NEW" != "$(cat "$STATE/failed" 2>/dev/null || true)" ] || exit 0
