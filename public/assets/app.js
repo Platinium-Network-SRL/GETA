@@ -28,6 +28,16 @@ $$('[data-drop]').forEach(z => {
     if (go) go.hidden = !inp.files.length;
   };
   inp.addEventListener('change', show);
+  // pagina documentului: fișierele se încarcă imediat ce sunt alese sau trase aici
+  if (form.hasAttribute('data-autoupload')) {
+    if (go) go.remove();
+    inp.addEventListener('change', () => {
+      if (!inp.files.length) return;
+      z.classList.add('busy'); $('span', z).textContent = inp.files.length === 1 ? 'Se încarcă fișierul…' : `Se încarcă ${inp.files.length} fișiere…`;
+      form.requestSubmit();
+    });
+    window.addEventListener('pageshow', ev => { if (ev.persisted) { z.classList.remove('busy'); $('span', z).textContent = 'Trage fișiere aici sau alege-le'; inp.value = ''; show(); } });
+  }
   ['dragenter', 'dragover'].forEach(t => z.addEventListener(t, () => z.classList.add('over')));
   ['dragleave', 'drop'].forEach(t => z.addEventListener(t, () => z.classList.remove('over')));
 });
@@ -62,6 +72,48 @@ $$('[data-ac]').forEach(inp => {
     else if (ev.key === 'Escape') close();
   });
   inp.addEventListener('blur', () => { seq++; close(); });
+});
+
+// Modificarea documentului: salvare automată, fără buton
+$$('form[data-autosave]').forEach(form => {
+  const status = $('[data-autosave-status]', form), version = $('[name=version]', form);
+  $('[data-autosave-submit]', form)?.remove();
+  const data = () => { const d = new URLSearchParams(new FormData(form)); d.delete('_csrf'); d.delete('version'); return d.toString(); };
+  let saved = data(), busy = null, again = false, failed = false;
+  const say = (text, cls = '') => { status.textContent = text; status.className = 'autosave ' + cls; };
+  // keepalive: salvarea se termină chiar dacă utilizatorul pleacă de pe pagină
+  const save = async () => {
+    const now = data();
+    if (now === saved) return;
+    if (busy) { again = true; return busy; }
+    say('Se salvează…', 'busy');
+    let done; busy = new Promise(r => { done = r; });
+    try {
+      const body = new URLSearchParams(new FormData(form));
+      const r = await fetch(form.action || location.href, { method: 'POST', body, keepalive: true, headers: { 'X-Autosave': '1', Accept: 'application/json' } });
+      const j = await r.json().catch(() => ({ ok: false, error: 'Salvarea nu a reușit (răspuns neașteptat de la server). Reîncarcă pagina.' }));
+      failed = !j.ok;
+      if (j.ok) { saved = now; version.value = j.version; say('Salvat automat la ' + j.at + '.', 'ok'); }
+      else say(j.error, 'err');
+    } catch { failed = true; say('Fără conexiune la server. Modificările nu sunt salvate încă; se reîncearcă la următoarea schimbare.', 'err'); }
+    busy = null; done();
+    if (again) { again = false; await save(); }
+  };
+  form.addEventListener('change', () => save());
+  form.addEventListener('focusout', () => setTimeout(save)); // după alegerea din autocompletare
+  form.addEventListener('submit', ev => { ev.preventDefault(); save(); }); // Enter într-un câmp salvează pe loc
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+  window.addEventListener('pagehide', () => save());
+  // la plecarea printr-un link, pagina următoare se deschide după ce salvarea s-a terminat (cel mult 4 secunde)
+  document.addEventListener('click', async ev => {
+    const a = ev.target.closest('a[href]');
+    if (!a || a.target || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button || (data() === saved && !busy)) return;
+    ev.preventDefault();
+    await Promise.race([(async () => { if (busy) await busy; await save(); if (busy) await busy; })(), new Promise(r => setTimeout(r, 4000))]);
+    // salvarea a fost refuzată (ex. câmp obligatoriu gol): rămâi pe pagină, cu mesajul vizibil
+    if (failed && data() !== saved) { status.scrollIntoView({ block: 'center' }); return; }
+    location.href = a.href;
+  });
 });
 
 // Termen propus după tipul documentului

@@ -105,6 +105,10 @@ tbody tr:hover{background:#f8f9fb}.off{opacity:.62}
 .sheet header>div:last-child{text-align:right}.sheet h1{font-size:17px}.sheet th,.sheet td{border:1px solid #888;padding:4px 5px;font-size:10.5px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}.sheet td:nth-child(-n+3){white-space:nowrap}.sheet thead{display:table-header-group}.sheet tr{break-inside:avoid}.sheet .void td{color:#666;text-decoration:line-through}.sheet .void .keep{display:inline-block;text-decoration:none}.sheet footer{margin-top:12px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .labels{padding:16px}.label-card{width:90mm;height:32mm;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:2mm 3mm;gap:2mm;overflow:hidden}.label-card .stamp{font-size:8.5pt;padding:1.6mm 2.5mm;margin:1mm}.label-card .stamp b{font-size:11.5pt}.label-card .qr{width:25mm;height:25mm;flex:none}.no-print{padding:0 16px}
 @page{margin:9mm}
+.autosave{margin:0 auto 0 0;color:var(--mut);font-size:14px;align-self:center}
+.autosave.ok{color:var(--ok)}
+.autosave.err{color:var(--bad);font-weight:600}
+.drop.busy{opacity:.7;pointer-events:none;cursor:progress}
 /* Previzualizare fișiere */
 .modal-open{overflow:hidden}
 .viewer{width:min(1400px,96vw);height:94vh;max-width:none;max-height:none;padding:0;border:0;border-radius:10px;background:var(--bg);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}

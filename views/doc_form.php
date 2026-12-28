@@ -6,7 +6,7 @@ $open = $new ? array_filter([$v['tracking_no'] ?? '', $v['pages'] ?? '', $v['ann
 <?php if (!empty($error)): ?><div class="flash err" role="alert"><?= icon('warn') ?><span><?= e($error) ?>
 <?php if (!empty($dup)): ?> <?= $dup['visible'] ? 'Vezi <a href="' . url("/documente/{$dup['id']}") . '" target="_blank">nr. ' . e(doc_no($dup)) . '</a>.' : '' ?> Dacă este totuși un document diferit, bifează confirmarea de mai jos.<?php endif ?>
 <?php if (!empty($hadFiles)): ?> Fișierele trebuie alese din nou.<?php endif ?></span></div><?php endif ?>
-<form method="post" enctype="multipart/form-data" class="doc-form" data-guard><?= csrf_field() ?>
+<form method="post" enctype="multipart/form-data" class="doc-form" data-guard<?= $new ? '' : ' data-autosave' ?>><?= csrf_field() ?>
 <?php if ($new): echo once_field(); ?><input type="hidden" name="dir" value="<?= $dir ?>"><?php else: ?><input type="hidden" name="version" value="<?= $g('version') ?>"><?php endif ?>
 <?php if ($related): ?><input type="hidden" name="related_id" value="<?= (int) $related['id'] ?>"><p class="note"><?= icon('link') ?>Se leagă de nr. <?= e(doc_no($related)) ?>: <?= e($related['subject']) ?></p><?php endif ?>
 <div class="cols"><div class="card stack">
@@ -31,5 +31,5 @@ $open = $new ? array_filter([$v['tracking_no'] ?? '', $v['pages'] ?? '', $v['ann
   <label>Dosar<input name="dossier" value="<?= $g('dossier') ?>" maxlength="120"></label><label>Locul originalului<input name="location" value="<?= $g('location') ?>" maxlength="120" placeholder="raft, biblioraft"></label></div></details>
   </div></div></div>
 <?php if (!empty($dup)): ?><label class="check"><input type="checkbox" name="confirm_dup" value="1">Este un document diferit, înregistrează-l</label><?php endif ?>
-<div class="form-act"><button class="btn primary"><?= $new ? 'Înregistrează' : 'Salvează modificările' ?></button><?php if ($new && !$related): ?><button class="btn" name="next" value="nou">Înregistrează și continuă cu altul</button><?php endif ?><a class="btn ghost" href="<?= $doc ? url("/documente/{$doc['id']}") : url('/documente') ?>">Renunță</a></div>
+<div class="form-act"><?php if (!$new): ?><p class="autosave" data-autosave-status role="status" aria-live="polite">Modificările se salvează automat.</p><?php endif ?><button class="btn primary"<?= $new ? '' : ' data-autosave-submit' ?>><?= $new ? 'Înregistrează' : 'Salvează modificările' ?></button><?php if ($new && !$related): ?><button class="btn" name="next" value="nou">Înregistrează și continuă cu altul</button><?php endif ?><a class="btn ghost" href="<?= $doc ? url("/documente/{$doc['id']}") : url('/documente') ?>"><?= $new ? 'Renunță' : 'Înapoi la document' ?></a></div>
 </form>
