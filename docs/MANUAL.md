@@ -1,6 +1,6 @@
 # Manual de utilizare
 
-Ghid scurt pentru cei care lucrează zilnic în Registratură. Instalarea și administrarea serverului sunt descrise în `README.md` și `docs/ADMINISTRARE.md`.
+Ghid scurt pentru cei care lucrează zilnic în Registratură. Instalarea și administrarea serverului sunt descrise separat, în documentația tehnică.
 
 Ce vezi și ce poți face depinde de rolul primit de la administrator. Dacă lipsește un buton sau un meniu descris aici, contul tău nu are dreptul respectiv.
 
@@ -101,6 +101,57 @@ Pentru cine are acces la **Rapoarte**:
 - **Termene de păstrare**: documentele și contractele al căror termen legal de păstrare a expirat. Fișierele lor se pot elimina pe baza unui proces-verbal.
 - **Date despre o persoană**: pentru cererile primite conform GDPR. Găsește tot ce conține aplicația despre o persoană și exportă rezultatul în Excel. Fiecare căutare se înregistrează în jurnalul de audit.
 
+## Corespondenți
+
+Lista firmelor, instituțiilor și persoanelor de la care primești sau cărora le trimiți documente. De obicei se completează singură, la înregistrare.
+
+- Deschide un corespondent ca să-i completezi CUI-ul sau CNP-ul, adresa, e-mailul și telefonul. CNP-ul este verificat și apare mascat în liste.
+- **Unește cu alt corespondent** rezolvă dublurile: documentele trec la corespondentul ales, iar numele scris deja în registru rămâne neschimbat.
+- **Anonimizează** (doar cu dreptul „Date personale”) șterge datele de contact ale unei persoane, la cererea ei sau când nu mai sunt necesare.
+
+## Administrare
+
+Paginile de mai jos sunt pentru administratori.
+
+### Utilizatori
+
+- **Utilizator nou**: completezi numele, departamentul și rolul. Parola temporară se afișează o singură dată; utilizatorul o schimbă la prima autentificare.
+- **Resetează parola** și **Resetează 2FA** ajută un coleg care și-a uitat parola sau și-a pierdut telefonul.
+- Pentru un angajat plecat, dezactivează contul. Istoricul acțiunilor lui rămâne. După ce nu mai e nevoie de datele lui, contul se poate anonimiza.
+- La registrele restricționate, bifează aici registrele la care are acces fiecare persoană.
+
+### Roluri și drepturi
+
+- Tabelul arată ce poate face fiecare rol. Apasă pe un rol ca să-i schimbi drepturile.
+- Indiferent de rol, fiecare vede documentele pe care le-a înregistrat, le-a primit spre rezolvare sau pentru informare.
+- Dă fiecăruia doar drepturile de care are nevoie. Dreptul „Date personale” e potrivit doar pentru responsabilul cu protecția datelor.
+
+### Departamente
+
+Adaugă departamentele companiei, fiecare cu denumire și cod. Documentele se pot repartiza unui departament întreg, iar rolurile cu acces la departament văd documentele acestuia.
+
+### Registre
+
+- Fiecare registru are numerotare proprie, reluată de la 1 în fiecare an. Un registru poate primi un prefix pentru număr.
+- **Acces restricționat** limitează registrul la persoanele alese (de exemplu un registru de personal).
+- **Continuă numerotarea existentă** se folosește când treci de la un registru pe hârtie în cursul anului: setezi următorul număr liber.
+
+### Tipuri de documente
+
+Fiecare tip are un termen de rezolvare (în zile), propus automat la intrări, și un termen de păstrare (în ani), calculat de la sfârșitul anului înregistrării. Un termen de păstrare gol înseamnă păstrare permanentă. Termenele trebuie să corespundă nomenclatorului arhivistic al companiei.
+
+### Setări
+
+- Denumirea, datele de identificare și logo-ul companiei. Logo-ul apare în meniu, pe pagina de autentificare și pe registrul tipărit.
+- Avertizările înainte de termen, pentru documente și pentru contracte.
+- Deconectarea după inactivitate și durata maximă a autentificării păstrate.
+- **Date personale**: după cât timp se șterg IP-urile din jurnal și notificările vechi, cât timp se păstrează contractele încheiate și textul informării privind prelucrarea datelor, afișat pe pagina **Confidențialitate**.
+- Autentificarea prin domeniu (Active Directory), dacă firma folosește una.
+
+### Jurnal de audit
+
+Înregistrează cine a făcut fiecare acțiune și când, inclusiv deschiderea documentelor confidențiale și a fișierelor. Intrările nu pot fi modificate sau șterse; fiecare este semnată și legată de cea anterioară, iar integritatea lanțului se poate verifica oricând. Caută după utilizator, acțiune sau perioadă.
+
 ## Bune practici
 
 - Înregistrează documentele în ziua în care sosesc sau pleacă.
@@ -108,4 +159,4 @@ Pentru cine are acces la **Rapoarte**:
 - Atașează întotdeauna scanarea documentului pe hârtie.
 - Folosește **Confidențial** pentru documentele cu date sensibile (personal, salarizare, litigii).
 - Nu împărți contul cu alți colegi. Toate acțiunile se înregistrează pe numele tău în jurnalul de audit.
-- Închide sesiunea (**Contul meu › Ieșire**) când pleci de la un calculator comun.
+- Închide sesiunea (**Contul meu › Ieși din cont**) când pleci de la un calculator comun.

@@ -14,6 +14,7 @@ x-app: &app
     - ./src:/opt/registratura/src:ro
     - ./views:/opt/registratura/views:ro
     - ./bin:/opt/registratura/bin:ro
+    - ./docs:/opt/registratura/docs:ro
     - ./docker/config.php:/opt/registratura/config/config.php:ro
     - storage:/opt/registratura/storage
   depends_on:

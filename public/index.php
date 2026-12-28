@@ -15,6 +15,7 @@ if (str_starts_with((string) cfg('base_url'), 'https://')) header('Strict-Transp
 $routes = [
     ['GET', '/logo', 'logo', ''], ['GET', '/favicon', 'favicon', ''], ['GET', '/apple-touch-icon', 'apple_icon', ''],
     ['GET', '/confidentialitate', 'privacy', ''],
+    ['GET', '/ajutor', 'help', null],
     ['GET', '/login', 'login_form', ''], ['POST', '/login', 'login_post', ''],
     ['GET', '/login/cod', 'login2fa_form', ''], ['POST', '/login/cod', 'login2fa_post', ''],
     ['POST', '/logout', 'logout_post', null],
@@ -65,7 +66,7 @@ $fail = function (int $code, string $msg): void {
 
 try {
     Auth::startSession();
-    foreach (['auth', 'documents', 'contracts', 'admin', 'reports', 'gdpr'] as $p) require __DIR__ . "/../src/pages/$p.php";
+    foreach (['auth', 'documents', 'contracts', 'admin', 'reports', 'gdpr', 'help'] as $p) require __DIR__ . "/../src/pages/$p.php";
     $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
     if (base_path() !== '' && str_starts_with($path, base_path())) $path = substr($path, strlen(base_path()));
     $path = $path === '/' || $path === '' ? '/' : rtrim($path, '/');

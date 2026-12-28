@@ -33,10 +33,15 @@ $item = function (array $n) use ($path) {
   <?php if ($create): ?><details class="menu"><summary class="btn primary"><?= icon('plus') ?><span>Înregistrează</span></summary><div class="menu-list">
     <?php foreach ($create as $k => $_): ?><a href="<?= url('/documente/nou', ['dir' => $k]) ?>"><span class="dir dir-<?= $k ?>"><?= icon(strtolower($k)) ?></span><?= ['IN' => 'Intrare', 'OUT' => 'Ieșire', 'INT' => 'Document intern'][$k] ?></a><?php endforeach ?>
   </div></details><?php endif ?>
+  <?php $help = function_exists('help_for') ? help_for($path) : null; ?><details class="menu help-menu"><summary class="btn icon-only" aria-label="Ajutor pentru această pagină" title="Ajutor"><?= icon('help') ?></summary><div class="menu-list help-pop">
+    <?php if ($help): ?><h2><?= e($help['title']) ?></h2><div class="help"><?= md_html($help['md'], false, 1) ?></div><a class="btn" href="<?= url('/ajutor') ?>#<?= $help['slug'] ?>">Deschide în manual</a>
+    <?php else: ?><p>Manualul explică pe scurt fiecare parte a aplicației.</p><a class="btn" href="<?= url('/ajutor') ?>">Deschide manualul</a><?php endif ?>
+  </div></details>
   <a class="btn icon-only bell" href="<?= url('/notificari') ?>" aria-label="Notificări<?= $unread ? ", $unread necitite" : '' ?>"><?= icon('bell') ?><?php if ($unread): ?><b><?= $unread > 99 ? '99+' : $unread ?></b><?php endif ?></a>
   <details class="menu"><summary class="btn icon-only" aria-label="Contul meu"><?= icon('user') ?></summary><div class="menu-list">
     <p><b><?= e($u['full_name']) ?></b><small><?= e($u['role_name']) ?><?= $u['department_name'] ? ' · ' . e($u['department_name']) : '' ?></small></p>
     <a href="<?= url('/profil') ?>"><?= icon('set') ?>Profil și securitate</a>
+    <a href="<?= url('/ajutor') ?>"><?= icon('help') ?>Ajutor</a>
     <form method="post" action="<?= url('/logout') ?>"><?= csrf_field() ?><button><?= icon('logout') ?>Ieși din cont</button></form>
   </div></details>
 </header>
