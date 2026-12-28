@@ -13,6 +13,19 @@ Cerințe: PHP 8.1+, MariaDB 10.6+, nginx
 Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local).
 Această abordare reduce suprafața de atac și dependența de terți și permite funcționarea integrală în rețeaua internă, fără acces la internet.
 
+## Capturi de ecran
+
+Date de exemplu, fictive.
+
+![Ecranul „Astăzi”: documentele de rezolvat, contractele care expiră și înregistrările recente](docs/capturi/astazi.png)
+
+| | |
+|---|---|
+| ![Lista documentelor, cu filtre](docs/capturi/documente.png) | ![Un document: date, fișiere, repartizare și rezolvare](docs/capturi/document.png) |
+| ![Înregistrarea unei intrări](docs/capturi/inregistrare.png) | ![Contractele și termenele lor](docs/capturi/contracte.png) |
+
+<img src="docs/capturi/telefon.png" alt="GETA pe telefon" width="260">
+
 ## Instalare
 
 Server sau container LXC curat, Debian 12/13 ori Ubuntu 22.04/24.04 (2 vCPU, 2 GB RAM; discul după volumul scanărilor).
