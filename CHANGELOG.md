@@ -1,5 +1,14 @@
 # Istoricul versiunilor
 
+## 2026.12.28.03
+
+- release.sh: semnalează migrările care se aplică cu registratura-deploy --migrate
+- Evidența contractelor: dosar cu fișiere și documente din registratură, câmpuri definite de administrator, avertizări înainte de expirare și de termenul de denunțare, prelungire automată, export Excel; migrări aplicate automat la instalare și cu registratura-deploy --migrate
+- Formulări mai clare în interfață; acord corect la numere în căutare și încărcare (1 rezultat, 25 de rezultate)
+- „Spre știință” devine „Pentru informare”
+- Documentația de publicare mutată în docs/publicare.md, pentru depozitul public; actualizare automată din versiunile publicate (BRANCH=@versiuni); instalare cu git clone
+- README: modificările se fac într-un fork propriu
+
 ## 2026.12.28.02
 
 - Autentificare prin Active Directory (LDAPS/StartTLS), configurabilă din Setări: conturi create automat după grupurile AD, mod mixt sau doar domeniu, test de conexiune, recuperare din consolă (auth-local)
