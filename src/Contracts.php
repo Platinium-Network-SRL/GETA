@@ -215,8 +215,8 @@ final class Contracts
         }
         $row['custom'] = json_encode(array_filter($newC, fn($v) => $v !== null), JSON_UNESCAPED_UNICODE);
         if (!$diff) return;
-        // data nouă sau altă perioadă: prelungirile se calculează de acum de la data salvată
-        if ((string) $c['end_date'] !== (string) $row['end_date'] || (string) $c['renew_months'] !== (string) $row['renew_months']) $row['end_date_initial'] = $row['end_date'];
+        // data nouă: prelungirile se calculează de acum de la ea (altă perioadă păstrează ziua de la care se pornește)
+        if ((string) $c['end_date'] !== (string) $row['end_date']) $row['end_date_initial'] = $row['end_date'];
         Db::tx(function () use ($c, $row, $version, $diff) {
             $row['search_text'] = self::searchText($row + $c);
             $row['updated_at'] = now();

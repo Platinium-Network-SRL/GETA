@@ -59,7 +59,9 @@ final class Gdpr
     public static function anonymizeCorrespondent(array $c): void
     {
         $id = (int) $c['id'];
-        Db::tx(function () use ($id) {
+        Db::tx(function () use ($id, $c) {
+            // CNP-ul/CUI-ul copiat în textul de căutare al documentelor și contractelor dispare și de acolo
+            if (($t = fold((string) $c['tax_id'])) !== '') foreach (['documents', 'contracts'] as $table) Db::q("UPDATE $table SET search_text=REPLACE(search_text, ?, ' ') WHERE correspondent_id=?", [" $t ", $id]);
             Db::update('correspondents', ['name' => "Persoană anonimizată #$id", 'tax_id' => '', 'address' => '', 'email' => '', 'phone' => '', 'notes' => '', 'active' => 0, 'anonymized_at' => now()], 'id=?', [$id]);
             Audit::log('corespondent.anonimizat', 'correspondent', $id);
         });

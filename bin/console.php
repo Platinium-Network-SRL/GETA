@@ -40,6 +40,13 @@ function self_test(): array
         Db::q('UPDATE documents SET department_id=? WHERE id IN (?,?)', [$dep1, $a, $b]);
         $num = Db::pairs('SELECT id, number FROM documents WHERE id IN (?,?)', [$a, $b]);
         $ok($num[$a] === 1 && $num[$b] === 2, 'numerotare: registrul nou trebuia să dea 1 și 2, a dat ' . implode(' și ', $num));
+        // anonimizarea scoate CNP-ul și din textul de căutare al documentelor
+        $pers = Db::insert('correspondents', ['name' => $t, 'kind' => 'persoana', 'tax_id' => '1800101000004']);
+        $pd = Docs::create('IN', $reg, ['correspondent_id' => $pers] + $row('normal'));
+        $has = fn() => str_contains((string) Db::val('SELECT search_text FROM documents WHERE id=?', [$pd]), ' 1800101000004 ');
+        $ok($has(), 'căutare: CNP-ul corespondentului lipsește din textul de căutare');
+        Gdpr::anonymizeCorrespondent(Db::one('SELECT * FROM correspondents WHERE id=?', [$pers]));
+        $ok(!$has(), 'anonimizare: CNP-ul rămâne în textul de căutare al documentelor');
         // prelungirea pornește de la data inițială (30.03), nu de la data salvată deja alunecată (31.03)
         $cid = Db::insert('contracts', ['partner_name' => $t, 'subject' => $t, 'end_date' => '2000-03-31', 'end_date_initial' => '2000-03-30', 'auto_renew' => 1, 'renew_months' => 12,
             'guarantees' => '', 'notes' => '', 'custom' => '[]', 'search_text' => '', 'created_by' => $clerk['id'], 'created_at' => now(), 'updated_at' => now()]);
