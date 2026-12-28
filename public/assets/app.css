@@ -171,3 +171,4 @@ tbody tr:hover{background:#f8f9fb}.off{opacity:.62}
 .grid2,.grid3{grid-template-columns:minmax(0,1fr)}.span2{grid-column:auto}.f-main label:not(.grow){flex:1 1 130px;width:auto}.doc-h{grid-template-columns:minmax(0,1fr)}.doc-h .stamp{justify-self:start}.props>div{grid-template-columns:1fr;gap:0}.history li{grid-template-columns:1fr;gap:0}
 .docs thead{display:none}.docs,.docs tbody{display:block}.docs tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px;border-bottom:1px solid var(--line)}.docs td{border:0;padding:0}.docs .c-doc{grid-column:1/-1;min-width:0;order:3}.docs .c-who{order:4}.docs .c-due{order:5;text-align:right}.docs .c-st{order:2}.docs .c-no{order:1}.docs .c-due:not(:has(span)){visibility:hidden}.notifs li{display:block}.doc-form>.form-act{position:static}}
 @media(prefers-reduced-motion:no-preference){.side{transition:transform .18s}}
+.note.block{display:block;line-height:1.6}.ldap-map{display:grid;gap:8px;margin:6px 0}

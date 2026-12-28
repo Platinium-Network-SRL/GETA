@@ -50,7 +50,7 @@ function page_profile_page(): void
 function reauth(string $field = 'current'): void
 {
     $p = $_POST[$field] ?? '';
-    if (!is_string($p) || !password_verify($p, Auth::user()['password_hash'])) {
+    if (!is_string($p) || $p === '' || !Auth::checkPassword(Auth::user(), $p)) {
         Audit::log('parola.confirmare_esuata', 'user', Auth::id());
         $_SESSION['reauth_fails'] = ($_SESSION['reauth_fails'] ?? 0) + 1;
         if ($_SESSION['reauth_fails'] >= 5) { Auth::logout(); redirect('/login'); }
@@ -60,6 +60,7 @@ function reauth(string $field = 'current'): void
 }
 function page_profile_password(): void
 {
+    if (Ldap::isDomainUser(Auth::user())) throw new UserError('Contul tău este de domeniu: parola se schimbă în Windows (Ctrl+Alt+Del › Schimbă parola).');
     reauth();
     $new = is_string($_POST['new'] ?? null) ? $_POST['new'] : '';
     if ($new !== ($_POST['new2'] ?? '')) throw new UserError('Cele două parole noi nu coincid.');

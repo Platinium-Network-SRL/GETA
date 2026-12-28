@@ -27,7 +27,7 @@ final class Auth
         if (empty($_SESSION['uid'])) { self::resume(); return; }
         $u = self::load((int) $_SESSION['uid']);
         $idle = max(5, (int) setting('session_minutes', '60')) * 60;
-        if (!$u || !$u['active'] || (int) $u['session_version'] !== (int) $_SESSION['ver']
+        if (!$u || !$u['active'] || !Ldap::allowed($u) || (int) $u['session_version'] !== (int) $_SESSION['ver']
             || time() - (int) $_SESSION['seen'] > $idle || time() - (int) $_SESSION['login'] > 43200) {
             $_SESSION = [];
             session_regenerate_id(true);
@@ -62,14 +62,18 @@ final class Auth
     /** true = autentificat; false = mai e nevoie de codul 2FA */
     public static function login(string $username, string $password, bool $remember = false): bool
     {
-        $username = mb_substr($username, 0, 60);
+        $mode = Ldap::mode();
+        $username = mb_substr($mode === 'local' ? $username : Ldap::normalize($username), 0, 60);
         if (self::throttled($username)) throw new UserError('Prea multe încercări eșuate. Reîncearcă peste ' . self::WINDOW_MIN . ' minute.');
         $u = Db::one('SELECT * FROM users WHERE username=?', [$username]);
-        // hash fictiv: timpul de răspuns nu dezvăluie dacă utilizatorul există
-        $hash = $u['password_hash'] ?? '$2y$12$Z5Fswus/kMc3p5jKNCqEiuYaZ7oS5dS.I7YXQhAteV2kNDExTPH1G';
-        $ok = password_verify($password, $hash);
-        if (!$u || !$ok || !$u['active']) self::fail($username, !$u ? 'necunoscut' : ($ok ? 'cont dezactivat' : 'parola'));
-        if (password_needs_rehash($hash, PASSWORD_BCRYPT, ['cost' => 12])) Db::update('users', ['password_hash' => self::hash($password)], 'id=?', [$u['id']]);
+        if ($mode === 'domeniu' || ($mode === 'mixt' && (!$u || Ldap::isDomainUser($u)))) $u = self::domainLogin($username, $password, $u);
+        else {
+            // hash fictiv: timpul de răspuns nu dezvăluie dacă utilizatorul există
+            $hash = $u['password_hash'] ?? '$2y$12$Z5Fswus/kMc3p5jKNCqEiuYaZ7oS5dS.I7YXQhAteV2kNDExTPH1G';
+            $ok = password_verify($password, $hash);
+            if (!$u || !$ok || !$u['active']) self::fail($username, !$u ? 'necunoscut' : ($ok ? 'cont dezactivat' : 'parola'));
+            if (password_needs_rehash($hash, PASSWORD_BCRYPT, ['cost' => 12])) Db::update('users', ['password_hash' => self::hash($password)], 'id=?', [$u['id']]);
+        }
         if ($u['totp_secret']) {
             session_regenerate_id(true);
             $_SESSION['pending2fa'] = ['uid' => (int) $u['id'], 'at' => time(), 'remember' => $remember];
@@ -78,6 +82,31 @@ final class Auth
         self::establish($u);
         if ($remember) self::remember($u);
         return true;
+    }
+
+    /** Parola verificată de domain controller; contul local se creează sau se actualizează după grupurile AD. */
+    private static function domainLogin(string $username, string $password, ?array $u): array
+    {
+        try { $info = Ldap::authenticate($username, $password); }
+        catch (RuntimeException $e) {
+            error_log('LDAP: ' . $e->getMessage());
+            Audit::log('login.esuat', '', null, ['utilizator' => $username, 'motiv' => 'domain controller indisponibil']);
+            throw new UserError('Serverul de domeniu nu răspunde. Încearcă din nou peste câteva minute sau anunță administratorul.');
+        }
+        if (!$info) self::fail($username, 'parola (domeniu)');
+        // contul redenumit în AD rămâne același cont: se caută întâi după identificatorul AD
+        $u = Db::one('SELECT * FROM users WHERE password_hash=?', ['ldap:' . $info['guid']]) ?? ($info['username'] === $username ? $u : Db::one('SELECT * FROM users WHERE username=?', [$info['username']]));
+        try { return Ldap::provision($info, $u); }
+        catch (UserError $e) { Audit::log('login.esuat', '', null, ['utilizator' => $username, 'motiv' => $e->getMessage()]); throw $e; }
+    }
+
+    /** Confirmarea parolei pentru operațiuni sensibile: locală sau prin domain controller. */
+    public static function checkPassword(array $u, string $password): bool
+    {
+        if (!Ldap::isDomainUser($u)) return password_verify($password, $u['password_hash']);
+        try { $info = Ldap::authenticate($u['username'], $password); }
+        catch (RuntimeException $e) { error_log('LDAP: ' . $e->getMessage()); throw new UserError('Serverul de domeniu nu răspunde. Încearcă din nou mai târziu.'); }
+        return $info !== null && 'ldap:' . $info['guid'] === $u['password_hash'];
     }
 
     public static function login2fa(string $code): void
@@ -143,7 +172,7 @@ final class Auth
         if (!isset($_COOKIE[self::remCookie()])) return false;
         $r = self::remRead();
         $u = $r ? Db::one('SELECT * FROM users WHERE id=? AND active=1', [$r['uid']]) : null;
-        if (!$u || (int) $u['session_version'] !== $r['ver']) { self::forget(); return false; }
+        if (!$u || !Ldap::allowed($u) || (int) $u['session_version'] !== $r['ver']) { self::forget(); return false; }
         self::establish($u, true);
         return true;
     }

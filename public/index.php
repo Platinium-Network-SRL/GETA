@@ -43,7 +43,7 @@ $routes = [
     ['GET', '/admin/registre', 'regs_page', 'settings.manage'], ['GET', '/admin/registre/(\d+|nou)', 'reg_form', 'settings.manage'], ['POST', '/admin/registre/(\d+|nou)', 'reg_save', 'settings.manage'],
     ['POST', '/admin/registre/(\d+)/an', 'reg_year', 'settings.manage'],
     ['GET', '/admin/tipuri', 'types_page', 'settings.manage'], ['POST', '/admin/tipuri', 'type_save', 'settings.manage'],
-    ['GET', '/admin/setari', 'settings_page', 'settings.manage'], ['POST', '/admin/setari', 'settings_save', 'settings.manage'],
+    ['GET', '/admin/setari', 'settings_page', 'settings.manage'], ['POST', '/admin/setari', 'settings_save', 'settings.manage'], ['POST', '/admin/setari/domeniu', 'ldap_save', 'settings.manage'], ['POST', '/admin/setari/domeniu/test', 'ldap_test', 'settings.manage'],
     ['GET', '/admin/audit', 'audit_page', 'audit.view'], ['POST', '/admin/audit/verificare', 'audit_verify', 'audit.view'],
 ];
 

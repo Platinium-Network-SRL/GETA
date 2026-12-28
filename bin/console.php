@@ -33,6 +33,11 @@ try {
             Audit::log('parola.resetata', 'user', (int) $u['id'], ['utilizator' => $argv[2], 'sursa' => 'consolă']);
             echo "Parolă temporară: $pw\n";
             break;
+        case 'auth-local': // recuperare acces: revine la conturile locale (ex. domain controller indisponibil)
+            Db::q("INSERT INTO settings (name,value) VALUES ('auth_mode','local') ON DUPLICATE KEY UPDATE value='local'");
+            Audit::log('setari.modificate', '', null, ['auth_mode' => ['', 'local'], 'sursa' => 'consolă']);
+            echo "Autentificarea se face din nou cu conturile locale. Pentru acces: console.php reset-password <utilizator>\n";
+            break;
         case 'verify-audit':
             $r = Audit::verify(); echo $r['message'] . "\n"; exit($r['ok'] ? 0 : 2);
         case 'verify-files': // recalculează SHA-256 pentru fiecare fișier
@@ -50,6 +55,6 @@ try {
             Mailer::send($argv[2] ?? '', 'Test registratură', "Mesaj de test trimis la " . now() . ".\nDiacritice: ăâîșț."); echo "Trimis.\n";
             break;
         default:
-            echo "Comenzi: worker | create-admin | reset-password | verify-audit | verify-files | reindex | test-mail\n"; exit($cmd === '' ? 0 : 1);
+            echo "Comenzi: worker | create-admin | reset-password | auth-local | verify-audit | verify-files | reindex | test-mail\n"; exit($cmd === '' ? 0 : 1);
     }
 } catch (Throwable $e) { fwrite(STDERR, 'Eroare: ' . $e->getMessage() . "\n"); exit(1); }

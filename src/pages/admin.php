@@ -86,6 +86,7 @@ function page_user_save(string $id): void
     $regs = in_ids('registers');
     $id = Db::tx(function () use ($new, $old, $row, $regs) {
         if ($new) {
+            if (Ldap::mode() === 'domeniu') throw new UserError('Autentificarea se face doar prin domeniu: conturile se creează automat la prima autentificare, după grupurile din Active Directory.');
             $row['username'] = mb_strtolower(in_text('username', 60, 'Utilizator', true));
             if (!preg_match('/^[a-z0-9][a-z0-9._-]{2,59}$/', $row['username'])) throw new UserError('Numele de utilizator: minimum 3 caractere, doar litere fără diacritice, cifre, punct, cratimă.');
             if (Db::val('SELECT 1 FROM users WHERE username=?', [$row['username']])) throw new UserError('Numele de utilizator există deja.');
@@ -118,6 +119,7 @@ function page_user_reset(string $id): void
         Audit::log('2fa.resetat', 'user', (int) $id, ['utilizator' => $u['username']]);
         flash('Autentificarea în doi pași a fost resetată.');
     } else {
+        if (Ldap::isDomainUser($u)) throw new UserError('Contul este de domeniu: parola se resetează în Active Directory.');
         $pw = Auth::randomPassword();
         Db::update('users', ['password_hash' => Auth::hash($pw), 'must_change_password' => 1], 'id=?', [$id]);
         Db::q('DELETE FROM login_attempts WHERE username=?', [$u['username']]);
@@ -253,7 +255,7 @@ function page_type_save(): void
 function page_logo(): void { Files::sendLogo(setting('logo')); }
 function page_favicon(): void { Files::sendIcon(setting('logo'), 'favicon'); }
 function page_apple_icon(): void { Files::sendIcon(setting('logo'), 'apple'); }
-function page_settings_page(): void { render('settings', ['title' => 'Setări', 'pending' => (int) Db::val("SELECT COUNT(*) FROM attachments WHERE index_status='pending' AND deleted_at IS NULL"), 'errors' => (int) Db::val("SELECT COUNT(*) FROM attachments WHERE index_status='error' AND deleted_at IS NULL"), 'heartbeat' => setting('worker_last_run')]); }
+function page_settings_page(): void { $test = $_SESSION['ldap_test'] ?? null; unset($_SESSION['ldap_test']); render('settings', ['ldap_test' => $test, 'roles' => Db::pairs('SELECT id, name FROM roles ORDER BY id'), 'deps' => Db::pairs('SELECT id, name FROM departments WHERE active=1 ORDER BY name'), 'title' => 'Setări', 'pending' => (int) Db::val("SELECT COUNT(*) FROM attachments WHERE index_status='pending' AND deleted_at IS NULL"), 'errors' => (int) Db::val("SELECT COUNT(*) FROM attachments WHERE index_status='error' AND deleted_at IS NULL"), 'heartbeat' => setting('worker_last_run')]); }
 function page_settings_save(): void
 {
     $new = ['company_name' => in_text('company_name', 150, 'Denumirea companiei', true), 'company_details' => in_text('company_details', 300, 'Date de identificare'), 'require_2fa' => in('require_2fa') === '1' ? '1' : '0',
@@ -268,6 +270,58 @@ function page_settings_save(): void
     if ($diff) Audit::log('setari.modificate', '', null, $diff);
     flash('Setările au fost salvate.');
     redirect('/admin/setari');
+}
+
+/* ---------- Autentificare prin domeniu (Active Directory) ---------- */
+function page_ldap_save(): void
+{
+    $hosts = trim(preg_replace('/[\s,;]+/', ' ', in_text('ldap_host', 300, 'Domain controller')));
+    foreach ($hosts === '' ? [] : explode(' ', $hosts) as $h) if (!preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i', $h)) throw new UserError("Domain controller invalid: $h. Scrie numele complet, de exemplu dc1.firma.local.");
+    $domain = mb_strtolower(in_text('ldap_domain', 120, 'Domeniu'));
+    if ($domain !== '' && !preg_match('/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $domain)) throw new UserError('Domeniul trebuie scris complet, de exemplu firma.local.');
+    $base = in_text('ldap_base_dn', 300, 'Baza de căutare');
+    if ($base !== '' && !preg_match('/^(\s*[a-z]+=[^,]+,?)+$/i', $base)) throw new UserError('Baza de căutare nu are forma OU=...,DC=...,DC=...');
+    $ca = trim(str_replace("\r", '', is_string($_POST['ldap_ca'] ?? null) ? $_POST['ldap_ca'] : ''));
+    if ($ca !== '' && (strlen($ca) > 20000 || !str_contains($ca, '-----BEGIN CERTIFICATE-----') || !@openssl_x509_read($ca))) throw new UserError('Certificatul CA nu este valid: lipește conținutul fișierului .pem (Base-64), inclusiv liniile BEGIN/END.');
+    $map = [];
+    $g = (array) ($_POST['map_group'] ?? []); $r = (array) ($_POST['map_role'] ?? []); $dp = (array) ($_POST['map_dep'] ?? []);
+    foreach ($g as $i => $name) {
+        $name = trim(is_string($name) ? $name : '');
+        if ($name === '') continue;
+        $role = (int) ($r[$i] ?? 0); $dep = (int) ($dp[$i] ?? 0);
+        if (!Db::val('SELECT 1 FROM roles WHERE id=?', [$role])) throw new UserError("Alege rolul pentru grupul „{$name}”.");
+        $map[] = ['group' => mb_substr($name, 0, 300), 'role_id' => $role, 'department_id' => $dep && Db::val('SELECT 1 FROM departments WHERE id=?', [$dep]) ? $dep : null];
+    }
+    $mode = in('auth_mode');
+    if (!isset(Ldap::MODES[$mode])) $mode = 'local';
+    if ($mode !== 'local' && !function_exists('ldap_connect')) throw new UserError('Extensia PHP ldap nu este instalată pe server (pachetul php-ldap).');
+    if ($mode !== 'local' && ($hosts === '' || $domain === '')) throw new UserError('Completează domain controller-ul și domeniul înainte de a activa autentificarea prin domeniu.');
+    if ($mode !== 'local' && !$map) throw new UserError('Adaugă cel puțin un grup AD cu rolul lui: fără grupuri nimeni din domeniu nu poate intra.');
+    // fără blocare: „doar domeniu” se activează dintr-un cont de domeniu care administrează setările
+    if ($mode === 'domeniu' && setting('auth_mode') !== 'domeniu' && !Ldap::isDomainUser(Auth::user()))
+        throw new UserError('Pentru „Doar conturi de domeniu”, activează întâi „Conturi locale și de domeniu”, autentifică-te cu contul tău de Windows (dintr-un grup cu rol de administrator) și abia apoi schimbă modul.');
+    $new = ['auth_mode' => $mode, 'ldap_host' => $hosts, 'ldap_domain' => $domain, 'ldap_base_dn' => $base, 'ldap_security' => in('ldap_security') === 'starttls' ? 'starttls' : 'ldaps', 'ldap_ca' => $ca, 'ldap_map' => json_encode($map, JSON_UNESCAPED_UNICODE)];
+    $diff = [];
+    foreach ($new as $k => $v) if (setting($k) !== $v) { $diff[$k] = $k === 'ldap_ca' ? ['…', $v === '' ? '' : 'certificat nou'] : [setting($k), $v]; Db::q('INSERT INTO settings (name,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)', [$k, $v]); }
+    if ($diff) Audit::log('setari.modificate', '', null, $diff);
+    flash('Setările de autentificare au fost salvate.' . ($mode === 'domeniu' ? ' Conturile locale nu mai pot intra.' : ''));
+    redirect('/admin/setari#domeniu');
+}
+function page_ldap_test(): void
+{
+    $user = in_text('test_user', 120, 'Utilizator', true);
+    $p = is_string($_POST['test_password'] ?? null) ? $_POST['test_password'] : '';
+    if (!Ldap::configured()) throw new UserError('Completează și salvează întâi domain controller-ul și domeniul.');
+    try {
+        $info = Ldap::authenticate($user, $p);
+        $rule = $info ? Ldap::match($info['groups']) : null;
+        $res = $info ? ['ok' => true, 'name' => $info['name'], 'username' => $info['username'], 'email' => $info['email'], 'groups' => array_values(array_filter($info['groups'], fn($x) => !str_contains($x, '='))),
+            'role' => $rule ? (string) Db::val('SELECT name FROM roles WHERE id=?', [$rule['role_id']]) : null]
+            : ['ok' => false, 'error' => 'Conectarea la domain controller a reușit, dar utilizatorul sau parola sunt greșite (ori contul este blocat sau dezactivat în AD).'];
+    } catch (RuntimeException $e) { $res = ['ok' => false, 'error' => $e->getMessage()]; }
+    Audit::log('domeniu.test', '', null, ['utilizator' => Ldap::normalize($user), 'rezultat' => $res['ok'] ? 'reușit' : 'eșuat']);
+    $_SESSION['ldap_test'] = $res;
+    redirect('/admin/setari#domeniu');
 }
 
 /* ---------- Audit ---------- */
