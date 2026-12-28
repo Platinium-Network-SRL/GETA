@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 2026.12.28.16
+
+- Fragmentul din fișiere se caută în toate fișierele potrivite; schimbarea perioadei de prelungire păstrează ziua contractului; anonimizarea scoate CNP-ul și din căutare
+
 ## 2026.12.28.15
 
 - Salvarea automată arată motivul când documentul nu mai poate fi modificat
