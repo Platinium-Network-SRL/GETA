@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 2026.12.28.10
+
+- Prelungirea contractelor păstrează ziua, migrările vechi nu se mai rerulează, autoverificare la actualizare
+
 ## 2026.12.28.09
 
 - Update README to remove specific installation details
