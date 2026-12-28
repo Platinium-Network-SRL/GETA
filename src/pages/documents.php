@@ -123,19 +123,20 @@ function page_doc_edit(string $id): void
 }
 function page_doc_update(string $id): void
 {
-    $d = Docs::get((int) $id);
-    // salvare automată din formular: răspuns JSON, fără redirecționare
+    // salvare automată din formular: răspuns JSON, fără redirecționare; și refuzul (document clasat, acces pierdut) ajunge ca mesaj
     if (($_SERVER['HTTP_X_AUTOSAVE'] ?? '') === '1') {
         header('Content-Type: application/json; charset=utf-8');
         try {
+            $d = Docs::get((int) $id);
             Docs::edit($d, Docs::fromInput($d['direction']), in_id('version') ?? 0);
             echo json_encode(['ok' => true, 'version' => (int) Db::val('SELECT version FROM documents WHERE id=?', [$d['id']]), 'at' => date('H:i')]);
-        } catch (UserError $e) {
-            http_response_code(422);
+        } catch (UserError | HttpError $e) {
+            http_response_code($e instanceof HttpError ? ($e->getCode() ?: 403) : 422);
             echo json_encode(['ok' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
         }
         return;
     }
+    $d = Docs::get((int) $id);
     try {
         Docs::edit($d, Docs::fromInput($d['direction']), in_id('version') ?? 0);
         flash('Modificările au fost salvate.');
