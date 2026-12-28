@@ -3,10 +3,16 @@ declare(strict_types=1);
 
 /* ---------- Corespondenți ---------- */
 function like(string $s): string { return '%' . addcslashes($s, '%_\\') . '%'; }
+/** Textul de căutare al documentelor și contractelor păstrează CUI-ul de la salvare: cel nou se adaugă, ca să le găsească și căutarea după el. */
+function corr_tax_searchable(int $corrId, string $tax): void
+{
+    if (($t = fold($tax)) === '') return;
+    foreach (['documents', 'contracts'] as $table) Db::q("UPDATE $table SET search_text=CONCAT(search_text, ?) WHERE correspondent_id=? AND search_text NOT LIKE ?", ["$t ", $corrId, "% $t %"]);
+}
 
 function page_corr_api(): void
 {
-    if (!Auth::can('doc.create_in') && !Auth::can('doc.create_out') && !Auth::can('doc.create_int') && !Auth::can('doc.edit') && !Auth::can('contract.manage')) throw new HttpError('Interzis', 403);
+    if (!Auth::can('doc.create_in') && !Auth::can('doc.create_out') && !Auth::can('doc.create_int') && !Auth::can('doc.edit') && !Auth::can('contract.manage') && !Auth::can('nomen.manage')) throw new HttpError('Interzis', 403);
     $q = mb_substr(in('q'), 0, 100);
     header('Content-Type: application/json; charset=utf-8');
     $rows = mb_strlen($q) < 2 ? [] : Db::all('SELECT id, name, tax_id FROM correspondents WHERE active=1 AND (name LIKE ? OR tax_id LIKE ?) ORDER BY name LIKE ? DESC, name LIMIT 10', [like($q), like($q), addcslashes($q, '%_\\') . '%']);
@@ -24,7 +30,7 @@ function page_corr_list(): void
 function page_corr_form(string $id): void
 {
     $c = $id === 'nou' ? ['id' => null, 'name' => '', 'tax_id' => '', 'kind' => 'companie', 'address' => '', 'email' => '', 'phone' => '', 'notes' => '', 'active' => 1] : (Db::one('SELECT * FROM correspondents WHERE id=?', [(int) $id]) ?? throw new HttpError('Corespondentul nu există.', 404));
-    render('corr_form', ['title' => $c['id'] ? $c['name'] : 'Corespondent nou', 'c' => $c, 'others' => $c['id'] ? Db::all('SELECT id, name, tax_id FROM correspondents WHERE id<>? AND active=1 ORDER BY name LIMIT 2000', [$c['id']]) : []]);
+    render('corr_form', ['title' => $c['id'] ? $c['name'] : 'Corespondent nou', 'c' => $c]);
 }
 function page_corr_save(string $id): void
 {
@@ -34,7 +40,7 @@ function page_corr_save(string $id): void
     $row['tax_id'] = preg_replace('/\s+/', '', $row['tax_id']);
     if ($row['kind'] === 'persoana' && preg_match('/^\d{13}$/', $row['tax_id']) && !Gdpr::isCnp($row['tax_id'])) throw new UserError('CNP-ul nu este valid: verifică cifrele.');
     if ($id !== 'nou' && Db::val('SELECT anonymized_at FROM correspondents WHERE id=?', [(int) $id])) throw new UserError('Corespondentul este anonimizat și nu mai poate fi modificat.');
-    if ($id === 'nou') $id = (string) Db::insert('correspondents', $row); else Db::update('correspondents', $row, 'id=?', [(int) $id]);
+    if ($id === 'nou') $id = (string) Db::insert('correspondents', $row); else { Db::update('correspondents', $row, 'id=?', [(int) $id]); corr_tax_searchable((int) $id, $row['tax_id']); }
     Audit::log('corespondent.salvat', 'correspondent', (int) $id, ['denumire' => $row['name']]);
     flash('Corespondentul a fost salvat.');
     redirect('/corespondenti');
@@ -50,6 +56,7 @@ function page_corr_merge(string $id): void
         $n = Db::q('UPDATE documents SET correspondent_id=? WHERE correspondent_id=?', [$b['id'], $a['id']])->rowCount();
         $nc = Db::q('UPDATE contracts SET correspondent_id=? WHERE correspondent_id=?', [$b['id'], $a['id']])->rowCount();
         Db::q('DELETE FROM correspondents WHERE id=?', [$a['id']]);
+        corr_tax_searchable((int) $b['id'], (string) $b['tax_id']);
         Audit::log('corespondent.unit', 'correspondent', (int) $b['id'], ['din' => $a['name'], 'in' => $b['name'], 'documente' => $n] + ($nc ? ['contracte' => $nc] : []));
     });
     flash("„{$a['name']}” a fost unit cu „{$b['name']}”.");
