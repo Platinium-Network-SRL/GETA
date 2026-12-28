@@ -32,8 +32,8 @@ final class Notify
         foreach ($by as $list) {
             $body = "Bună, {$list[0]['full_name']},\n\n";
             foreach ($list as $r) $body .= "- {$r['message']}\n  " . full_url($r['contract_id'] ? "/contracte/{$r['contract_id']}" : "/documente/{$r['document_id']}") . "\n\n";
-            $body .= setting('company_name') . ', registratură. Poți opri aceste mesaje din profilul tău.';
-            try { Mailer::send($list[0]['email'], count($list) === 1 ? mb_strimwidth($list[0]['message'], 0, 120, '…') : 'Registratură: ' . nr(count($list), 'notificare nouă', 'notificări noi'), $body); }
+            $body .= setting('company_name') . ', ' . APP_NAME . '. Poți opri aceste mesaje din profilul tău.';
+            try { Mailer::send($list[0]['email'], count($list) === 1 ? mb_strimwidth($list[0]['message'], 0, 120, '…') : APP_NAME . ': ' . nr(count($list), 'notificare nouă', 'notificări noi'), $body); }
             catch (RuntimeException $e) {
                 error_log("E-mail către {$list[0]['email']}: " . $e->getMessage());
                 // refuz definitiv (5xx): nu reîncerca; altfel rămâne în coadă, fără să îi blocheze pe ceilalți

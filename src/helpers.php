@@ -69,6 +69,9 @@ function url(string $path, array $query = []): string
 }
 function asset(string $f): string { return url("/assets/$f", ['v' => (string) @filemtime(__DIR__ . "/../public/assets/$f")]); }
 /** Codul sursă (AGPL): utilizatorii trebuie să-l poată obține. Se poate schimba din config, cu 'source_url'. */
+/** Numele produsului. Căile, baza de date și serviciile păstrează intenționat „registratura”. */
+const APP_NAME = 'GETA';
+const APP_TAGLINE = 'Gestiune, Evidență, Termene, Alerte';
 const SOURCE_URL = 'https://github.com/Platinium-Network-SRL/registratura';
 function source_url(): string { return (string) (cfg('source_url') ?: SOURCE_URL); }
 /** Versiunea, de forma AAAA.LL.ZZ.NN (src/VERSION, scrisă de tools/release.sh; goală până la prima publicare)

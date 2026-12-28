@@ -1,5 +1,5 @@
 #!/bin/bash
-# Instalare Registratură pe Debian 12/13 sau Ubuntu 22.04/24.04 (server ori container LXC).
+# Instalare GETA pe Debian 12/13 sau Ubuntu 22.04/24.04 (server ori container LXC).
 #   sudo ./install.sh --domain registratura.firma.ro --company "Firma SRL" [--admin admin] [--admin-name "Administrator"]
 #                     [--behind-proxy IP]   TLS-ul se termină pe reverse proxy; nginx ascultă doar pe portul 80
 #                     [--cert fullchain.pem --key privkey.pem]   altfel se generează un certificat autosemnat

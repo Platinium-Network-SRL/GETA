@@ -1,5 +1,5 @@
 [Unit]
-Description=Verifica actualizari Registratura la 3 minute
+Description=Verifica actualizari GETA la 3 minute
 [Timer]
 OnBootSec=2min
 OnUnitInactiveSec=3min

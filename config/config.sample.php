@@ -12,6 +12,6 @@ return [
     'clamav'          => false,         // true = scanează cu clamdscan; dacă scanarea eșuează, fișierul e respins
     'smtp'            => [              // host gol = fără e-mail, doar notificări în aplicație
         'host' => '', 'port' => 587, 'security' => 'starttls', // starttls | ssl | none
-        'user' => '', 'pass' => '', 'from' => 'registratura@example.ro', 'from_name' => 'Registratură',
+        'user' => '', 'pass' => '', 'from' => 'registratura@example.ro', 'from_name' => 'GETA',
     ],
 ];

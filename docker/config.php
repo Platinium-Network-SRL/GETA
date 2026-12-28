@@ -17,6 +17,6 @@ return [
     'clamav'          => false,
     'smtp'            => [ // host gol = nu se trimit e-mailuri de pe laptop
         'host' => '', 'port' => 587, 'security' => 'starttls',
-        'user' => '', 'pass' => '', 'from' => 'registratura@example.ro', 'from_name' => 'Registratură',
+        'user' => '', 'pass' => '', 'from' => 'registratura@example.ro', 'from_name' => 'GETA',
     ],
 ];

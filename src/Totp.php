@@ -30,7 +30,7 @@ final class Totp
 
     public static function uri(string $secret, string $user): string
     {
-        $iss = 'Registratura ' . setting('company_name');
+        $iss = APP_NAME . ' ' . setting('company_name');
         return 'otpauth://totp/' . rawurlencode("$iss:$user") . '?secret=' . $secret . '&issuer=' . rawurlencode($iss);
     }
 }

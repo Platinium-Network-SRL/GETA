@@ -1,5 +1,5 @@
 [Unit]
-Description=Actualizare Registratura din GitHub
+Description=Actualizare GETA din GitHub
 After=network-online.target mariadb.service
 Wants=network-online.target
 [Service]

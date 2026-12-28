@@ -144,7 +144,7 @@ final class Ldap
      */
     public static function provision(array $info, ?array $u): array
     {
-        $rule = self::match($info['groups']) ?? throw new UserError('Contul tău de domeniu nu face parte dintr-un grup cu acces la Registratură. Cere administratorului să te adauge.');
+        $rule = self::match($info['groups']) ?? throw new UserError('Contul tău de domeniu nu face parte dintr-un grup cu acces la GETA. Cere administratorului să te adauge.');
         $roleId = (int) $rule['role_id'];
         if (!Db::val('SELECT 1 FROM roles WHERE id=?', [$roleId])) throw new UserError('Rolul asociat grupului tău nu mai există. Anunță administratorul.');
         $dep = !empty($rule['department_id']) && Db::val('SELECT 1 FROM departments WHERE id=? AND active=1', [(int) $rule['department_id']]) ? (int) $rule['department_id'] : null;
@@ -156,8 +156,8 @@ final class Ldap
             Audit::log('utilizator.creat', 'user', $id, ['nume' => $row['full_name'], 'rol' => Db::val('SELECT name FROM roles WHERE id=?', [$roleId]), 'sursa' => 'domeniu']);
         } else {
             // același nume, alt cont AD (ex. recreat): nu preia automat istoricul celuilalt
-            if (self::isDomainUser($u) && $u['password_hash'] !== $hash) throw new UserError('Numele de utilizator aparține altui cont de domeniu în Registratură. Anunță administratorul.');
-            if (!$u['active']) throw new UserError('Contul este dezactivat în Registratură. Anunță administratorul.');
+            if (self::isDomainUser($u) && $u['password_hash'] !== $hash) throw new UserError('Numele de utilizator aparține altui cont de domeniu în GETA. Anunță administratorul.');
+            if (!$u['active']) throw new UserError('Contul este dezactivat în GETA. Anunță administratorul.');
             $id = (int) $u['id'];
             $diff = [];
             foreach (['full_name' => 'nume', 'email' => 'e-mail', 'role_id' => 'rol', 'department_id' => 'departament'] as $k => $label) {
