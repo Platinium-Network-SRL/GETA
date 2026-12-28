@@ -34,7 +34,7 @@ Reverse proxy-ul trebuie să trimită `Host` și `X-Forwarded-For`.
 4. **Tipuri de documente**: verifică termenele de rezolvare și de păstrare. Cele inițiale sunt orientative; pune-le în acord cu nomenclatorul arhivistic al companiei.
 5. **Contracte › Câmpuri**, dacă vrei să urmărești la contracte și alte informații decât cele standard. Drepturile „Contracte” se dau din **Roluri și drepturi**.
 
-Administrare, backup, restaurare, e-mail, antivirus: `docs/ADMINISTRARE.md`. Autentificarea prin Active Directory se configurează din **Setări**.
+Manualul de utilizare pentru angajați: `docs/MANUAL.md`. Administrare, backup, restaurare, e-mail, antivirus: `docs/ADMINISTRARE.md`. Autentificarea prin Active Directory se configurează din **Setări**.
 
 ## Rulare locală cu Docker
 
