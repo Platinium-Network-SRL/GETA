@@ -22,7 +22,7 @@ $item = function (array $n) use ($path) {
 <body>
 <a class="skip" href="#continut">Sari la conținut</a>
 <aside class="side" id="meniu">
-  <a class="brand" href="<?= url('/') ?>"><span class="brand-mark">Nr.</span><span class="brand-name"><b>Registratură</b><small><?= e(setting('company_name')) ?></small></span></a>
+  <a class="brand" href="<?= url('/') ?>"><?php if ($logo = logo_url()): ?><img class="brand-logo" src="<?= e($logo) ?>" alt=""><?php else: ?><span class="brand-mark">Nr.</span><?php endif ?><span class="brand-name"><b>Registratură</b><small><?= e(setting('company_name')) ?></small></span></a>
   <nav aria-label="Meniu principal"><?php array_map($item, $nav); ?>
   <?php if (array_filter(array_column($adm, 3))): ?><p class="nav-h">Administrare</p><?php array_map($item, $adm); endif ?></nav>
 </aside>

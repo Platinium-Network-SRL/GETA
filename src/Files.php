@@ -63,6 +63,45 @@ final class Files
         foreach ($stored as $s) Db::insert('attachments', $s + ['document_id' => $docId, 'uploaded_by' => Auth::id(), 'uploaded_at' => now()]);
     }
 
+    /** Formatele acceptate pentru logo. SVG nu: poate conține scripturi. */
+    private const LOGO_TYPES = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
+    private static function logoPath(): string { return cfg('storage') . '/files/brand/logo'; }
+
+    /** Validează și salvează logo-ul; întoarce valoarea pentru setarea „logo” (tip:versiune). */
+    public static function saveLogo(array $f): string
+    {
+        if ($f['size'] > 2 * 1048576) throw new UserError('Logo-ul depășește 2 MB.');
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp']) ?: '';
+        if (!isset(self::LOGO_TYPES[$mime])) throw new UserError('Logo-ul trebuie să fie imagine PNG, JPEG sau WebP.');
+        $size = @getimagesize($f['tmp']);
+        if (!$size || $size[0] < 16 || $size[1] < 16 || $size[0] > 5000 || $size[1] > 5000) throw new UserError('Imaginea logo-ului nu poate fi citită sau are dimensiuni nepotrivite (între 16 și 5000 de pixeli).');
+        self::scan($f['tmp'], $f['name']);
+        $abs = self::logoPath();
+        if (!is_dir(dirname($abs)) && !@mkdir(dirname($abs), 0750, true) && !is_dir(dirname($abs))) throw new RuntimeException('Nu pot crea directorul pentru logo');
+        if (!(is_uploaded_file($f['tmp']) ? move_uploaded_file($f['tmp'], "$abs.new") : (PHP_SAPI === 'cli' && copy($f['tmp'], "$abs.new")))) throw new RuntimeException('Nu pot scrie logo-ul');
+        chmod("$abs.new", 0640);
+        rename("$abs.new", $abs);
+        return self::LOGO_TYPES[$mime] . ':' . substr(hash_file('sha256', $abs), 0, 16);
+    }
+    public static function deleteLogo(): void { @unlink(self::logoPath()); }
+
+    public static function sendLogo(string $setting): never
+    {
+        [$ext] = explode(':', $setting) + [''];
+        $mime = array_search($ext, self::LOGO_TYPES, true);
+        $path = self::logoPath();
+        if ($mime === false || !is_file($path)) throw new HttpError('Logo-ul nu există.', 404);
+        session_write_close();
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . filesize($path));
+        // adresa conține versiunea, deci poate fi păstrat în cache
+        header('Cache-Control: ' . (in('v') === $setting ? 'public, max-age=31536000, immutable' : 'no-cache'));
+        header("Content-Security-Policy: default-src 'none'; sandbox");
+        while (ob_get_level()) ob_end_clean();
+        readfile($path);
+        exit;
+    }
+
     private static function scan(string $path, string $name): void
     {
         if (!cfg('clamav')) return;

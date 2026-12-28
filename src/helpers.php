@@ -61,6 +61,8 @@ function url(string $path, array $query = []): string
     return base_path() . $path . ($query ? '?' . http_build_query($query) : '');
 }
 function asset(string $f): string { return url("/assets/$f", ['v' => (string) @filemtime(__DIR__ . "/../public/assets/$f")]); }
+/** Adresa logo-ului companiei sau null dacă nu e încărcat. */
+function logo_url(): ?string { $v = setting('logo'); return $v === '' ? null : url('/logo', ['v' => $v]); }
 function full_url(string $path): string { return rtrim((string) cfg('base_url'), '/') . $path; }
 function redirect(string $path, array $query = []): never { header('Location: ' . url($path, $query), true, 303); exit; }
 function now(): string { return date('Y-m-d H:i:s'); }

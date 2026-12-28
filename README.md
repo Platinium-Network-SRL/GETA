@@ -27,7 +27,7 @@ Reverse proxy-ul trebuie să trimită `Host` și `X-Forwarded-For`.
 
 ## Primii pași
 
-1. **Setări**: denumirea și datele companiei.
+1. **Setări**: denumirea, datele și logo-ul companiei (PNG, JPEG sau WebP).
 2. **Registre › Modifică › Continuă numerotarea existentă**, dacă treci de pe hârtie în cursul anului.
 3. **Departamente**, apoi **Utilizatori**. Fiecare cont primește o parolă temporară, afișată o singură dată.
 4. **Tipuri de documente**: verifică termenele de rezolvare și de păstrare. Cele inițiale sunt orientative; pune-le în acord cu nomenclatorul arhivistic al companiei.

@@ -13,6 +13,7 @@ if (str_starts_with((string) cfg('base_url'), 'https://')) header('Strict-Transp
 
 /** [metodă, rută, funcție, drept necesar]; drept: null = orice utilizator autentificat, '' = public */
 $routes = [
+    ['GET', '/logo', 'logo', ''],
     ['GET', '/login', 'login_form', ''], ['POST', '/login', 'login_post', ''],
     ['GET', '/login/cod', 'login2fa_form', ''], ['POST', '/login/cod', 'login2fa_post', ''],
     ['POST', '/logout', 'logout_post', null],

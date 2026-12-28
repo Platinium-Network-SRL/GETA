@@ -250,11 +250,17 @@ function page_type_save(): void
     flash('Tipul de document a fost salvat. Termenele se aplică înregistrărilor noi.');
     redirect('/admin/tipuri');
 }
+function page_logo(): void { Files::sendLogo(setting('logo')); }
 function page_settings_page(): void { render('settings', ['title' => 'Setări', 'pending' => (int) Db::val("SELECT COUNT(*) FROM attachments WHERE index_status='pending' AND deleted_at IS NULL"), 'errors' => (int) Db::val("SELECT COUNT(*) FROM attachments WHERE index_status='error' AND deleted_at IS NULL"), 'heartbeat' => setting('worker_last_run')]); }
 function page_settings_save(): void
 {
     $new = ['company_name' => in_text('company_name', 150, 'Denumirea companiei', true), 'company_details' => in_text('company_details', 300, 'Date de identificare'), 'require_2fa' => in('require_2fa') === '1' ? '1' : '0',
         'log_all_views' => in('log_all_views') === '1' ? '1' : '0', 'due_warning_days' => (string) min(60, in_id('due_warning_days') ?? 0), 'session_minutes' => (string) min(720, max(5, in_id('session_minutes') ?? 60))];
+    // logo-ul se validează primul: un fișier respins nu lasă setările salvate pe jumătate
+    $logo = Files::uploaded('logo');
+    if (count($logo) > 1) throw new UserError('Încarcă un singur fișier pentru logo.');
+    if ($logo) $new['logo'] = Files::saveLogo($logo[0]);
+    elseif (in('logo_delete') === '1' && setting('logo') !== '') { Files::deleteLogo(); $new['logo'] = ''; }
     $diff = [];
     foreach ($new as $k => $v) if (setting($k) !== $v) { $diff[$k] = [setting($k), $v]; Db::q('INSERT INTO settings (name,value) VALUES (?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)', [$k, $v]); }
     if ($diff) Audit::log('setari.modificate', '', null, $diff);
