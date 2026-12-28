@@ -76,6 +76,10 @@ install -m 644 deploy/registratura-deploy.{service,timer} /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now registratura-deploy.timer
 ```
 
+## Modificări ale codului
+
+Acest depozit este întreținut de Platinium Network SRL și nu primește modificări directe. Dacă vrei să adaptezi aplicația, fă un fork în contul tău și lucrează acolo, respectând licența de mai jos.
+
 ## Licență
 
 Copyright © 2026 Platinium Network SRL
