@@ -23,5 +23,5 @@ $chips = array_diff_key($filters, ['q' => 1, 'sort' => 1]);
 <?php foreach ($saved as $s): ?><span class="chip saved"><a href="<?= url('/documente') . '?' . e($s['query']) ?>"><?= icon('save') ?><?= e($s['name']) ?></a><form method="post" action="<?= url("/cautari/{$s['id']}/sterge") ?>"><?= csrf_field() ?><button aria-label="Șterge căutarea <?= e($s['name']) ?>"><?= icon('x') ?></button></form></span><?php endforeach ?>
 </div><?php endif ?>
 <?php if ($error): ?><p class="flash err" role="alert"><?= icon('warn') ?><span><?= e($error) ?></span></p>
-<?php elseif (!$rows): ?><div class="empty"><h2>Niciun document găsit</h2><p>Încearcă mai puține cuvinte sau renunță la câteva filtre. Vezi doar documentele la care ai acces.</p></div>
+<?php elseif (!$rows): ?><div class="empty"><h2><?= e(geta('Niciun document găsit', 'N-am găsit așa ceva.')) ?></h2><p><?= e(geta('Încearcă mai puține cuvinte sau renunță la câteva filtre. Vezi doar documentele la care ai acces.', 'Sigur e înregistrat? Încearcă mai puține cuvinte sau renunță la câteva filtre. Vezi doar documentele la care ai acces.')) ?></p></div>
 <?php else: echo partial('_docs_table', compact('rows', 'terms')), partial('_pager', compact('page', 'pages')); endif ?>

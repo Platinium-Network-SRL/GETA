@@ -72,6 +72,9 @@ function asset(string $f): string { return url("/assets/$f", ['v' => (string) @f
 /** Numele produsului. Căile, baza de date și serviciile păstrează intenționat „registratura”. */
 const APP_NAME = 'GETA';
 const APP_TAGLINE = 'Gestiune, Evidență, Termene, Alerte';
+
+/** Text jucăuș dacă „modul Geta” e pornit, altfel varianta sobră. Doar pentru interfață. */
+function geta(string $sober, string $playful): string { return setting('geta_mode', '0') === '1' ? $playful : $sober; }
 const SOURCE_URL = 'https://github.com/Platinium-Network-SRL/registratura';
 function source_url(): string { return (string) (cfg('source_url') ?: SOURCE_URL); }
 /** Versiunea, de forma AAAA.LL.ZZ.NN (src/VERSION, scrisă de tools/release.sh; goală până la prima publicare)

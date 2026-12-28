@@ -29,7 +29,7 @@ $item = function (array $n) use ($path) {
 </aside>
 <header class="top">
   <button class="btn icon-only menu-btn" type="button" data-toggle="meniu" aria-expanded="false" aria-label="Meniu"><?= icon('menu') ?></button>
-  <form class="gsearch" action="<?= url('/documente') ?>" role="search"><?= icon('search') ?><input type="search" name="q" id="gq" value="<?= $path === '/documente' ? e(in('q')) : '' ?>" placeholder="Caută număr, obiect, firmă, text din fișiere" aria-label="Caută în documente"><kbd>/</kbd></form>
+  <form class="gsearch" action="<?= url('/documente') ?>" role="search"><?= icon('search') ?><input type="search" name="q" id="gq" value="<?= $path === '/documente' ? e(in('q')) : '' ?>" placeholder="<?= e(geta('Caută număr, obiect, firmă, text din fișiere', 'Ce căutăm, dragă?')) ?>" aria-label="Caută în documente"><kbd>/</kbd></form>
   <?php if ($create): ?><details class="menu"><summary class="btn primary"><?= icon('plus') ?><span>Înregistrează</span></summary><div class="menu-list">
     <?php foreach ($create as $k => $_): ?><a href="<?= url('/documente/nou', ['dir' => $k]) ?>"><span class="dir dir-<?= $k ?>"><?= icon(strtolower($k)) ?></span><?= ['IN' => 'Intrare', 'OUT' => 'Ieșire', 'INT' => 'Document intern'][$k] ?></a><?php endforeach ?>
   </div></details><?php endif ?>
