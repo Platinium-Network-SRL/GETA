@@ -150,7 +150,7 @@ final class Docs
                 // Blocarea rândului serializează alocarea: fără dubluri și, la eroare, fără goluri
                 Db::q('INSERT IGNORE INTO register_years (register_id, year) VALUES (?,?)', [$registerId, $year]);
                 $ry = Db::one('SELECT last_number, closed_at FROM register_years WHERE register_id=? AND year=? FOR UPDATE', [$registerId, $year]);
-                if ($ry['closed_at']) throw new UserError("Registrul pe anul $year este închis.");
+                if ($ry['closed_at']) throw new UserError("Registrul pentru anul $year este închis.");
                 self::resolveCorrespondent($row); // după blocare, ca înregistrările simultane să nu dubleze un corespondent nou
                 $num = (int) $ry['last_number'] + 1;
                 Db::q('UPDATE register_years SET last_number=? WHERE register_id=? AND year=?', [$num, $registerId, $year]);
@@ -239,7 +239,7 @@ final class Docs
 
     public static function removeViewer(array $d, int $userId): void
     {
-        if (!self::canAssign($d)) throw new HttpError('Nu poți modifica lista.', 403);
+        if (!self::canAssign($d)) throw new HttpError('Nu poți modifica lista persoanelor informate.', 403);
         if (Db::q('DELETE FROM document_viewers WHERE document_id=? AND user_id=?', [$d['id'], $userId])->rowCount()) {
             Audit::log('document.acces_retras', 'document', (int) $d['id'], ['utilizator' => Db::val('SELECT full_name FROM users WHERE id=?', [$userId])]);
         }

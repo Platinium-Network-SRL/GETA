@@ -1,5 +1,7 @@
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// numărare în română: 1 rezultat, 5 rezultate, 25 de rezultate (ca nr() din PHP)
+const nr = (n, one, many) => n === 1 ? `1 ${one}` : `${n.toLocaleString('ro-RO')} ${n === 0 || (n % 100 > 0 && n % 100 < 20) ? '' : 'de '}${many}`;
 
 // Meniu mobil, meniuri derulante
 $$('[data-toggle]').forEach(b => b.addEventListener('click', () => {
@@ -33,7 +35,7 @@ $$('[data-drop]').forEach(z => {
     if (go) go.remove();
     inp.addEventListener('change', () => {
       if (!inp.files.length) return;
-      z.classList.add('busy'); $('span', z).textContent = inp.files.length === 1 ? 'Se încarcă fișierul…' : `Se încarcă ${inp.files.length} fișiere…`;
+      z.classList.add('busy'); $('span', z).textContent = inp.files.length === 1 ? 'Se încarcă fișierul…' : `Se încarcă ${nr(inp.files.length, 'fișier', 'fișiere')}…`;
       form.requestSubmit();
     });
     window.addEventListener('pageshow', ev => { if (ev.persisted) { z.classList.remove('busy'); $('span', z).textContent = 'Trage fișiere aici sau alege-le'; inp.value = ''; show(); } });
@@ -161,7 +163,7 @@ if (dlg) {
     const q = fold(find.value.trim()); marks = []; markAt = -1;
     $$('[data-searchable]', body).forEach(n => highlight(n, q));
     if (rows) { rows.forEach(r => { r.hidden = q !== '' && !fold(r.textContent).includes(q); }); marks = marks.filter(m => !m.closest('tr[hidden]')); }
-    hits.textContent = q ? (marks.length ? `${marks.length} rezultate` : 'nimic găsit') : '';
+    hits.textContent = q ? (marks.length ? nr(marks.length, 'rezultat', 'rezultate') : 'niciun rezultat') : '';
     if (marks.length) step(1);
   };
   const step = d => { if (!marks.length) return; marks[markAt]?.classList.remove('on'); markAt = (markAt + d + marks.length) % marks.length; marks[markAt].classList.add('on'); marks[markAt].scrollIntoView({ block: 'center', inline: 'nearest' }); hits.textContent = `${markAt + 1} din ${marks.length}`; };

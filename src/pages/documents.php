@@ -55,7 +55,7 @@ function page_doc_export(): void
                 CONFIDENTIALITY[$d['confidentiality']], (int) $d['files']];
         }
     })();
-    Xlsx::send('registratura_' . date('Ymd_His') . '.xlsx', 'Documente', [['Nr. înregistrare', 16], ['Data înregistrării', 18], ['Direcție', 10], ['Registru', 24], ['Corespondent', 32], ['Nr. document', 16], ['Data document', 14], ['Tip', 18], ['Obiect', 50], ['Cuvinte cheie', 28],
+    Xlsx::send('registratura_' . date('Ymd_His') . '.xlsx', 'Documente', [['Nr. înregistrare', 16], ['Data înregistrării', 18], ['Direcție', 10], ['Registru', 24], ['Corespondent', 32], ['Nr. document', 16], ['Data documentului', 14], ['Tip', 18], ['Obiect', 50], ['Cuvinte cheie', 28],
         ['Canal', 14], ['AWB', 18], ['Pagini', 8], ['Departament', 20], ['Responsabil', 22], ['Termen', 12], ['Stare', 13], ['Finalizat la', 18], ['Mod de soluționare', 40], ['Dosar', 16], ['Confidențialitate', 16], ['Fișiere', 8]], $gen);
 }
 

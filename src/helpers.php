@@ -9,7 +9,7 @@ const PERMISSIONS = [
     'Vizibilitate' => [
         'doc.view_all' => 'Vede toate documentele (exceptând cele confidențiale)',
         'doc.view_dept' => 'Vede documentele departamentului propriu',
-        'doc.confidential' => 'Vede documentele confidențiale din aria sa',
+        'doc.confidential' => 'Vede și documentele confidențiale dintre cele la care are acces',
     ],
     'Documente' => [
         'doc.create_in' => 'Înregistrează intrări',

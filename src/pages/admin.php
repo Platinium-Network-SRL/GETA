@@ -88,7 +88,7 @@ function page_user_save(string $id): void
         if ($new) {
             if (Ldap::mode() === 'domeniu') throw new UserError('Autentificarea se face doar prin domeniu: conturile se creează automat la prima autentificare, după grupurile din Active Directory.');
             $row['username'] = mb_strtolower(in_text('username', 60, 'Utilizator', true));
-            if (!preg_match('/^[a-z0-9][a-z0-9._-]{2,59}$/', $row['username'])) throw new UserError('Numele de utilizator: minimum 3 caractere, doar litere fără diacritice, cifre, punct, cratimă.');
+            if (!preg_match('/^[a-z0-9][a-z0-9._-]{2,59}$/', $row['username'])) throw new UserError('Numele de utilizator: cel puțin 3 caractere: litere fără diacritice, cifre, punct, cratimă sau liniuță jos.');
             if (Db::val('SELECT 1 FROM users WHERE username=?', [$row['username']])) throw new UserError('Numele de utilizator există deja.');
             $pw = Auth::randomPassword();
             $id = Db::insert('users', $row + ['password_hash' => Auth::hash($pw), 'must_change_password' => 1, 'created_at' => now()]);
@@ -224,11 +224,11 @@ function page_reg_year(string $id): void
         if ($do === 'close' && !$y['closed_at']) {
             Db::q('UPDATE register_years SET closed_at=?, closed_by=? WHERE register_id=? AND year=?', [now(), Auth::id(), $rid, $year]);
             Audit::log('registru.inchis', 'register', $rid, ['an' => $year, 'ultimul numar' => (int) $y['last_number']]);
-            flash("Registrul pe $year a fost închis la numărul {$y['last_number']}.");
+            flash("Registrul pentru anul $year a fost închis la numărul {$y['last_number']}.");
         } elseif ($do === 'open' && $y['closed_at']) {
             Db::q('UPDATE register_years SET closed_at=NULL, closed_by=NULL WHERE register_id=? AND year=?', [$rid, $year]);
             Audit::log('registru.redeschis', 'register', $rid, ['an' => $year]);
-            flash("Registrul pe $year a fost redeschis.");
+            flash("Registrul pentru anul $year a fost redeschis.");
         } elseif ($do === 'next') {
             $n = in_id('next') ?? throw new UserError('Introdu următorul număr.');
             if ($y['closed_at']) throw new UserError('Registrul este închis.');
