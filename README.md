@@ -20,7 +20,7 @@ Această abordare reduce suprafața de atac și dependența de terți și permit
 Server sau container LXC curat, Debian 12/13 ori Ubuntu 22.04/24.04 (2 vCPU, 2 GB RAM; discul după volumul scanărilor).
 
 ```bash
-git clone https://github.com/Platinium-Network-SRL/geta.git && cd geta
+git clone https://github.com/Platinium-Network-SRL/GETA.git && cd GETA
 git checkout "$(git tag -l 'v*' --sort=-v:refname | head -1)"    # ultima versiune publicată
 sudo ./install.sh --domain registratura.firma.ro --company "Firma SRL" --admin admin --admin-name "Prenume Nume"
 ```
@@ -61,7 +61,7 @@ Aplicația este la http://localhost:8080 (portul se schimbă cu `HTTP_PORT` în 
 
 ## Versiuni și actualizare
 
-Versiunile au forma `AAAA.LL.ZZ.NN` (data publicării și numărul ei din acea zi). Lista lor, cu modificările fiecăreia, este în [Releases](https://github.com/Platinium-Network-SRL/geta/releases) și în `CHANGELOG.md`. Versiunea instalată apare în meniul aplicației.
+Versiunile au forma `AAAA.LL.ZZ.NN` (data publicării și numărul ei din acea zi). Lista lor, cu modificările fiecăreia, este în [Releases](https://github.com/Platinium-Network-SRL/GETA/releases) și în `CHANGELOG.md`. Versiunea instalată apare în meniul aplicației.
 
 Actualizarea se poate face manual, rulând din nou `install.sh` din versiunea nouă, sau automat: serverul preia singur fiecare versiune publicată, cu verificare și revenire la versiunea anterioară dacă ceva nu merge. Pașii sunt în `docs/publicare.md`.
 

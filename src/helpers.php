@@ -74,7 +74,7 @@ const APP_TAGLINE = 'Gestiune, Evidență, Termene, Alerte';
 /** Text jucăuș dacă „modul Geta” e pornit, altfel varianta sobră. Doar pentru interfață. */
 function geta(string $sober, string $playful): string { return setting('geta_mode', '0') === '1' ? $playful : $sober; }
 /** Codul sursă (AGPL): utilizatorii trebuie să-l poată obține. Se poate schimba din config, cu 'source_url'. */
-const SOURCE_URL = 'https://github.com/Platinium-Network-SRL/geta';
+const SOURCE_URL = 'https://github.com/Platinium-Network-SRL/GETA';
 function source_url(): string { return (string) (cfg('source_url') ?: SOURCE_URL); }
 /** Versiunea, de forma AAAA.LL.ZZ.NN (src/VERSION, scrisă de tools/release.sh; goală până la prima publicare)
  *  și, pe server, commit-ul instalat (src/BUILD: „hash dată”, scris la publicare). */
