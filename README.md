@@ -3,7 +3,8 @@
 Aplicație web de registratură pentru evidența documentelor de intrare, de ieșire și interne.
 
 Cerințe: PHP 8.1+, MariaDB 10.6+, nginx
-Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local)
+Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local).
+Această abordare reduce suprafața de atac și dependența de terți și permite funcționarea integrală în rețeaua internă, fără acces la internet.
 
 ## Instalare
 
