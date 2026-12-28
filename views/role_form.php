@@ -1,0 +1,5 @@
+<header class="page-h"><h1><?= e($title) ?></h1></header><div class="narrow stack"><form method="post" class="card stack"><?= csrf_field() ?>
+<label class="req">Denumire<input name="name" value="<?= e($r['name']) ?>" required maxlength="80"></label><label>Descriere<input name="description" value="<?= e($r['description']) ?>" maxlength="255"></label>
+<?php foreach (PERMISSIONS as $grp => $ps): ?><fieldset><legend><?= e($grp) ?></legend><?php foreach ($ps as $k => $l): ?><label class="check"><input type="checkbox" name="perms[]" value="<?= $k ?>"<?= in_array($k, $has, true) ? ' checked' : '' ?><?= Auth::can($k) ? '' : ' disabled' ?>><?= e($l) ?></label><?php endforeach ?></fieldset><?php endforeach ?>
+<div class="form-act"><button class="btn primary">Salvează rolul</button><a class="btn ghost" href="<?= url('/admin/roluri') ?>">Renunță</a></div></form>
+<?php if ($r['id']): ?><form method="post" data-confirm="Ștergi rolul „<?= e($r['name']) ?>”?"><?= csrf_field() ?><input type="hidden" name="do" value="delete"><button class="btn danger">Șterge rolul</button></form><?php endif ?></div>

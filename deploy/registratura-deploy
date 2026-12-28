@@ -1,0 +1,64 @@
+#!/bin/bash
+# Preia ramura de producție din GitHub și o instalează în /opt/registratura.
+#   registratura-deploy                  rulat de timer; nu face nimic dacă nu există commit nou
+#   registratura-deploy --schema-ok      continuă deși sql/ s-a schimbat (după aplicarea manuală a migrării)
+#   registratura-deploy --retry          reîncearcă un commit care a eșuat
+set -euo pipefail
+. "${DEPLOY_CONF:-/etc/registratura-deploy.conf}"
+SCHEMA_OK=0; RETRY=0
+for a in "$@"; do case "$a" in --schema-ok) SCHEMA_OK=1; RETRY=1;; --retry) RETRY=1;; *) echo "Opțiune necunoscută: $a"; exit 1;; esac; done
+[ -n "$REPO" ] || { echo "Completează REPO în /etc/registratura-deploy.conf"; exit 1; }
+DIRS=(public src views sql bin docs)
+exec 9>"$STATE/lock"; flock -n 9 || exit 0
+export GIT_SSH_COMMAND="ssh -i /root/.ssh/registratura_deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$STATE/known_hosts"
+G=(git --git-dir="$STATE/repo.git")
+[ -d "$STATE/repo.git" ] || git init -q --bare "$STATE/repo.git"
+# ramura apare la prima publicare; până atunci nu e nimic de făcut (codul 2 = ramură inexistentă)
+rc=0; git ls-remote -q --exit-code --heads "$REPO" "refs/heads/$BRANCH" >/dev/null || rc=$?
+[ $rc != 2 ] || { echo "Ramura $BRANCH nu există încă în GitHub."; exit 0; }
+[ $rc = 0 ] || { echo "Nu pot citi repo-ul din GitHub."; exit 1; }
+"${G[@]}" fetch -q --no-tags "$REPO" "+refs/heads/$BRANCH:refs/heads/deploy"
+NEW=$("${G[@]}" rev-parse refs/heads/deploy)
+[ "$NEW" != "$(cat "$STATE/deployed" 2>/dev/null || true)" ] || exit 0
+[ $RETRY = 1 ] || [ "$NEW" != "$(cat "$STATE/failed" 2>/dev/null || true)" ] || exit 0
+
+STAGE="$APP/.deploy-new"; PREV="$APP/.deploy-prev"; SWAP=0
+rollback() {
+  for d in "${DIRS[@]}"; do [ -d "$PREV/$d" ] || continue; rm -rf "${APP:?}/$d"; mv "$PREV/$d" "$APP/$d"; done
+  # opcache compară data fișierelor
+  find "${DIRS[@]/#/$APP/}" -type f -exec touch {} +
+}
+finish() {
+  rc=$?; trap - EXIT
+  if [ $rc != 0 ]; then
+    echo "$NEW" > "$STATE/failed"
+    if [ $SWAP = 1 ]; then rollback; echo "EȘUAT: ${NEW:0:8}. Am revenit la versiunea anterioară."; else echo "EȘUAT: ${NEW:0:8}. Producția nu a fost modificată."; fi
+  fi
+  rm -rf "$STAGE"; exit $rc
+}
+trap finish EXIT
+trap 'exit 1' INT TERM
+
+echo "Commit nou: $("${G[@]}" log -1 --format='%h %s' "$NEW")"
+rm -rf "$STAGE"; mkdir -m 700 "$STAGE"
+"${G[@]}" archive "$NEW" "${DIRS[@]}" | tar -x -C "$STAGE" --no-same-owner
+[ -z "$(find "$STAGE" -type l)" ] || { echo "Repo-ul conține legături simbolice; refuz."; exit 1; }
+[ -f "$STAGE/public/index.php" ] && [ -f "$STAGE/bin/console.php" ] && [ -f "$STAGE/bin/backup.sh" ] || { echo "Lipsesc fișiere esențiale."; exit 1; }
+while IFS= read -r -d '' f; do php -l "$f" >/dev/null || { echo "Eroare de sintaxă: ${f#"$STAGE"/}"; exit 1; }; done < <(find "$STAGE" -name '*.php' -print0)
+bash -n "$STAGE/bin/backup.sh"
+if [ $SCHEMA_OK = 0 ] && ! diff -rq "$APP/sql" "$STAGE/sql" >/dev/null; then
+  echo "sql/ s-a schimbat. Aplică întâi migrarea în baza de date, apoi rulează: registratura-deploy --schema-ok"; exit 1
+fi
+chown -R root:root "$STAGE"; find "$STAGE" -mindepth 1 -type d -exec chmod 755 {} +; find "$STAGE" -type f -exec chmod 644 {} +
+chmod 755 "$STAGE"/bin/*; find "$STAGE" -type f -exec touch {} +
+
+"$APP/bin/backup.sh"
+
+rm -rf "$PREV"; mkdir -m 700 "$PREV"; SWAP=1
+for d in "${DIRS[@]}"; do mv "$APP/$d" "$PREV/$d"; mv "$STAGE/$d" "$APP/$d"; done
+sleep 3
+runuser -u "$RUN_AS" -- php "$APP/bin/console.php" >/dev/null || { echo "Consola aplicației nu pornește."; exit 1; }
+BODY=$(curl -fsSk --max-time 20 "${HEALTH[@]}") || { echo "Site-ul nu răspunde corect."; exit 1; }
+grep -q 'name="_csrf"' <<<"$BODY" || { echo "Pagina de login nu arată cum trebuie."; exit 1; }
+SWAP=0; echo "$NEW" > "$STATE/deployed"; rm -f "$STATE/failed"
+echo "Instalat: ${NEW:0:8}. Versiunea anterioară este în $PREV"

@@ -1,0 +1,46 @@
+<?php
+$u = Auth::user(); $path = '/' . ltrim(substr((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), strlen(base_path())), '/');
+$unread = (int) Db::val('SELECT COUNT(*) FROM notifications WHERE user_id=? AND read_at IS NULL', [$u['id']]);
+$create = array_filter(['IN' => Auth::can('doc.create_in'), 'OUT' => Auth::can('doc.create_out'), 'INT' => Auth::can('doc.create_int')]);
+$nav = [['/', 'home', 'Astăzi', true], ['/documente', 'docs', 'Documente', true], ['/corespondenti', 'corr', 'Corespondenți', Auth::can('nomen.manage')], ['/rapoarte', 'report', 'Rapoarte', Auth::can('report.view')]];
+$adm = [['/admin/utilizatori', 'users', 'Utilizatori', Auth::can('user.manage')], ['/admin/roluri', 'role', 'Roluri și drepturi', Auth::can('user.manage')], ['/admin/departamente', 'dep', 'Departamente', Auth::can('user.manage')],
+    ['/admin/registre', 'reg', 'Registre', Auth::can('settings.manage')], ['/admin/tipuri', 'type', 'Tipuri de documente', Auth::can('settings.manage')], ['/admin/setari', 'set', 'Setări', Auth::can('settings.manage')], ['/admin/audit', 'audit', 'Jurnal de audit', Auth::can('audit.view')]];
+$item = function (array $n) use ($path) {
+    if (!$n[3]) return;
+    $on = $n[0] === '/' ? $path === '/' : str_starts_with($path, $n[0]);
+    echo '<a href="' . url($n[0]) . '"' . ($on ? ' aria-current="page"' : '') . '>' . icon($n[1]) . '<span>' . e($n[2]) . '</span></a>';
+};
+?><!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><?= e($title) ?> · Registratură</title>
+<link rel="stylesheet" href="<?= asset('app.css') ?>"><link rel="icon" href="<?= asset('favicon.svg') ?>">
+<?php if (!empty($setup)): ?><script src="<?= asset('qrcode.js') ?>" defer></script><?php endif ?>
+<script src="<?= asset('app.js') ?>" defer></script>
+</head>
+<body>
+<a class="skip" href="#continut">Sari la conținut</a>
+<aside class="side" id="meniu">
+  <a class="brand" href="<?= url('/') ?>"><span class="brand-mark">Nr.</span><span class="brand-name"><b>Registratură</b><small><?= e(setting('company_name')) ?></small></span></a>
+  <nav aria-label="Meniu principal"><?php array_map($item, $nav); ?>
+  <?php if (array_filter(array_column($adm, 3))): ?><p class="nav-h">Administrare</p><?php array_map($item, $adm); endif ?></nav>
+</aside>
+<header class="top">
+  <button class="btn icon-only menu-btn" type="button" data-toggle="meniu" aria-expanded="false" aria-label="Meniu"><?= icon('menu') ?></button>
+  <form class="gsearch" action="<?= url('/documente') ?>" role="search"><?= icon('search') ?><input type="search" name="q" id="gq" value="<?= $path === '/documente' ? e(in('q')) : '' ?>" placeholder="Caută număr, obiect, firmă, text din fișiere" aria-label="Caută în documente"><kbd>/</kbd></form>
+  <?php if ($create): ?><details class="menu"><summary class="btn primary"><?= icon('plus') ?><span>Înregistrează</span></summary><div class="menu-list">
+    <?php foreach ($create as $k => $_): ?><a href="<?= url('/documente/nou', ['dir' => $k]) ?>"><span class="dir dir-<?= $k ?>"><?= icon(strtolower($k)) ?></span><?= ['IN' => 'Intrare', 'OUT' => 'Ieșire', 'INT' => 'Document intern'][$k] ?></a><?php endforeach ?>
+  </div></details><?php endif ?>
+  <a class="btn icon-only bell" href="<?= url('/notificari') ?>" aria-label="Notificări<?= $unread ? ", $unread necitite" : '' ?>"><?= icon('bell') ?><?php if ($unread): ?><b><?= $unread > 99 ? '99+' : $unread ?></b><?php endif ?></a>
+  <details class="menu"><summary class="btn icon-only" aria-label="Contul meu"><?= icon('user') ?></summary><div class="menu-list">
+    <p><b><?= e($u['full_name']) ?></b><small><?= e($u['role_name']) ?><?= $u['department_name'] ? ' · ' . e($u['department_name']) : '' ?></small></p>
+    <a href="<?= url('/profil') ?>"><?= icon('set') ?>Profil și securitate</a>
+    <form method="post" action="<?= url('/logout') ?>"><?= csrf_field() ?><button><?= icon('logout') ?>Ieși din cont</button></form>
+  </div></details>
+</header>
+<main id="continut">
+<?php foreach ($_SESSION['flash'] ?? [] as [$t, $m]): ?><div class="flash <?= e($t) ?>" role="<?= $t === 'err' ? 'alert' : 'status' ?>"><?= icon($t === 'ok' ? 'check' : 'warn') ?><span><?= e($m) ?></span></div><?php endforeach; unset($_SESSION['flash']); ?>
+<?= $content ?>
+</main>
+</body></html>

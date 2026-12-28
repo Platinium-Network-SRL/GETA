@@ -1,0 +1,2 @@
+<header class="page-h"><h1>Notificări</h1><?php if ($rows): ?><form method="post" action="<?= url('/notificari/citite') ?>"><?= csrf_field() ?><button class="btn">Marchează toate ca citite</button></form><?php endif ?></header>
+<?php if (!$rows): ?><p class="empty-row">Nu ai notificări.</p><?php else: ?><ul class="notifs card"><?php foreach ($rows as $n): ?><li class="<?= $n['read_at'] ? '' : 'unread' ?>"><a href="<?= url("/notificari/{$n['id']}") ?>"><?= e($n['message']) ?></a><small><?= dt($n['created_at']) ?></small></li><?php endforeach ?></ul><?php endif ?>

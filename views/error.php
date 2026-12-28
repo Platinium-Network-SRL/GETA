@@ -1,0 +1,1 @@
+<section class="empty"><h1><?= $code === 404 ? 'Nu am găsit pagina' : ($code === 403 ? 'Acces interzis' : 'Nu am putut continua') ?></h1><p><?= e($message) ?></p><p><a class="btn" href="<?= url('/') ?>">Mergi la prima pagină</a></p></section>

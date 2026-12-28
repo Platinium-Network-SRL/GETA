@@ -1,0 +1,12 @@
+<header class="page-h"><h1><?= e($title) ?></h1></header><div class="narrow stack">
+<?php if ($password): ?><div class="card secret"><p>Parola temporară pentru <b><?= e($u['username']) ?></b>. Se afișează o singură dată; utilizatorul o schimbă la prima autentificare.</p><code><?= e($password) ?></code></div><?php endif ?>
+<form method="post" class="card stack"><?= csrf_field() ?><div class="grid2">
+<label class="req">Nume complet<input name="full_name" value="<?= e($u['full_name']) ?>" required maxlength="120"></label>
+<label class="req">Utilizator<input name="username" value="<?= e($u['username']) ?>" <?= $u['id'] ? 'disabled' : 'required' ?> maxlength="60" autocapitalize="none" autocomplete="off" placeholder="prenume.nume"></label>
+<label>E-mail<input type="email" name="email" value="<?= e($u['email']) ?>" maxlength="190"></label><label>Departament<select name="department_id"><?= options($deps, $u['department_id'], 'Fără') ?></select></label>
+<label class="req">Rol<select name="role_id" required><?= options($roles, $u['role_id'], 'Alege') ?></select><small><a href="<?= url('/admin/roluri') ?>">Vezi ce drepturi are fiecare rol</a></small></label></div>
+<?php if ($registers && Auth::can('settings.manage')): ?><fieldset><legend>Acces la registre restricționate</legend><?php foreach ($registers as $r): ?><label class="check"><input type="checkbox" name="registers[]" value="<?= $r['id'] ?>"<?= $r['has'] ? ' checked' : '' ?>><?= e($r['name']) ?></label><?php endforeach ?></fieldset><?php endif ?>
+<label class="check"><input type="checkbox" name="active" value="1"<?= $u['active'] ? ' checked' : '' ?>>Cont activ</label>
+<div class="form-act"><button class="btn primary"><?= $u['id'] ? 'Salvează' : 'Creează contul' ?></button><a class="btn ghost" href="<?= url('/admin/utilizatori') ?>">Înapoi la listă</a></div></form>
+<?php if ($u['id'] && (int) $u['id'] !== Auth::id()): ?><div class="card stack"><h2>Acces la cont</h2><div class="row"><form method="post" action="<?= url("/admin/utilizatori/{$u['id']}/resetare") ?>" data-confirm="Resetezi parola pentru <?= e($u['full_name']) ?>? Sesiunile deschise se închid."><?= csrf_field() ?><button class="btn">Resetează parola</button></form>
+<?php if ($u['totp_secret']): ?><form method="post" action="<?= url("/admin/utilizatori/{$u['id']}/resetare") ?>" data-confirm="Resetezi autentificarea în doi pași pentru <?= e($u['full_name']) ?>?"><?= csrf_field() ?><input type="hidden" name="what" value="2fa"><button class="btn">Resetează 2FA</button></form><?php endif ?></div></div><?php endif ?></div>

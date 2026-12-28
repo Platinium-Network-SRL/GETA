@@ -1,0 +1,8 @@
+[Unit]
+Description=Actualizare Registratura din GitHub
+After=network-online.target mariadb.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/registratura-deploy
+TimeoutStartSec=15min

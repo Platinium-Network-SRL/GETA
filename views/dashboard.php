@@ -1,0 +1,9 @@
+<header class="page-h"><div><h1>Bună, <?= e(preg_split('/\s+/', Auth::user()['full_name'])[0]) ?></h1><p><?= ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'][(int) date('w')] ?>, <?= date('j') ?> <?= ['', 'ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'][(int) date('n')] ?>. Azi: <?= nr((int) $counts['ins'], 'intrare', 'intrări') ?>, <?= nr((int) $counts['outs'], 'ieșire', 'ieșiri') ?>, <?= nr((int) $counts['ints'], 'document intern', 'documente interne') ?>.</p></div></header>
+<?php if ($unassigned || $late): ?><div class="alerts">
+<?php if ($unassigned): ?><a class="alert" href="<?= url('/documente', ['dir' => 'IN', 'status' => 'inregistrat', 'sort' => 'vechi']) ?>"><b><?= number_format($unassigned, 0, ',', '.') ?></b><?= $unassigned === 1 ? 'intrare așteaptă repartizare' : 'intrări așteaptă repartizare' ?></a><?php endif ?>
+<?php if ($late): ?><a class="alert late" href="<?= url('/documente', ['due' => 'depasit', 'sort' => 'termen']) ?>"><b><?= number_format($late, 0, ',', '.') ?></b><?= $late === 1 ? 'document cu termen depășit' : 'documente cu termen depășit' ?></a><?php endif ?>
+</div><?php endif ?>
+<section><div class="sec-h"><h2>De rezolvat de mine</h2><?php if ($myTotal > count($mine)): ?><a href="<?= url('/documente', ['user' => Auth::id(), 'status' => 'deschise', 'sort' => 'termen']) ?>">Vezi toate (<?= $myTotal ?>)</a><?php endif ?></div>
+<?= $mine ? partial('_docs_table', ['rows' => $mine]) : '<p class="empty-row">Nu ai documente de rezolvat.</p>' ?></section>
+<section><div class="sec-h"><h2>Înregistrate recent</h2><a href="<?= url('/documente') ?>">Toate documentele</a></div>
+<?= $recent ? partial('_docs_table', ['rows' => $recent]) : '<p class="empty-row">Registrul este gol. Folosește butonul „Înregistrează” pentru primul document.</p>' ?></section>

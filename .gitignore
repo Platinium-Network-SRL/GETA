@@ -1,0 +1,12 @@
+# secrete
+.env
+config/config.php
+# date locale
+storage/**
+!storage/*/
+!storage/*/.gitkeep
+# arhive și fișiere de sistem
+*.tar.gz
+*.zip
+.DS_Store
+.*/settings.local.json

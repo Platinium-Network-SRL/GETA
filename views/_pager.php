@@ -1,0 +1,2 @@
+<?php if ($pages > 1): $q = array_filter($_GET, 'is_string'); $base = '/' . ltrim(substr((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), strlen(base_path())), '/'); ?>
+<nav class="pager" aria-label="Pagini"><?php if ($page > 1): ?><a class="btn" href="<?= url($base, ['p' => $page - 1] + $q) ?>">Înapoi</a><?php endif ?><span>Pagina <?= $page ?> din <?= $pages ?></span><?php if ($page < $pages): ?><a class="btn" href="<?= url($base, ['p' => $page + 1] + $q) ?>">Înainte</a><?php endif ?></nav><?php endif ?>
