@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 2026.12.28.15
+
+- Salvarea automată arată motivul când documentul nu mai poate fi modificat
+
 ## 2026.12.28.14
 
 - Autoverificarea acoperă și codurile 2FA
