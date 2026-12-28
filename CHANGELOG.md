@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 2026.12.28.05
+
+- Interfață: chenare de câmp mai vizibile, acțiunile documentului mai sus pe telefon, meniu „⋯” pentru fișiere, câmpuri obligatorii marcate, un singur buton principal, butoane de 44 px pe telefon, încărcare automată la contracte
+
 ## 2026.12.28.04
 
 - Date personale (GDPR): ștergere definitivă a fișierelor, anonimizarea corespondenților și a conturilor, raport pentru cererile de acces, CNP validat și mascat, ștergerea automată a IP-urilor din jurnal și a notificărilor vechi, termen de păstrare pentru contracte, pagină de informare
