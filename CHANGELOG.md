@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 2026.12.28.12
+
+- Unirea corespondenților mută și contractele; valoarea contractului acceptă și punct zecimal
+
 ## 2026.12.28.11
 
 - Prelungirea automată se calculează de la data de expirare inițială; install.sh copiază codul după migrări
