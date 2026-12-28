@@ -13,7 +13,7 @@ Se caută în număr, nr. extern, obiect, descriere, cuvinte cheie, corespondent
 
 ## Cine vede un document
 
-1. Întotdeauna: cine l-a înregistrat, responsabilul actual, cei puși „spre știință”.
+1. Întotdeauna: cine l-a înregistrat, responsabilul actual, cei puși „pentru informare”.
 2. Altfel, după rol: toate documentele sau doar cele ale departamentului.
 3. Documentele **confidențiale** cer în plus dreptul „Vede documentele confidențiale”.
 4. Registrele **restricționate** sunt vizibile doar persoanelor alese, indiferent de rol.

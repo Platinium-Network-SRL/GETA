@@ -16,7 +16,7 @@ final class Docs
 
     /**
      * Regula unică de vizibilitate, folosită de TOATE interogările pe documente.
-     * Acces direct: creator, responsabil, „spre știință”. Altfel: rolul + confidențialitatea + registrul restricționat.
+     * Acces direct: creator, responsabil, „pentru informare”. Altfel: rolul + confidențialitatea + registrul restricționat.
      * @return array{0:string,1:array}
      */
     public static function visible(?array $u = null, string $d = 'd'): array
@@ -218,11 +218,11 @@ final class Docs
             foreach ($viewers as $v) {
                 $n = $v === $user ? null : Db::val('SELECT full_name FROM users WHERE id=? AND active=1', [$v]);
                 if (!$n) continue;
-                if (Db::q('INSERT IGNORE INTO document_viewers (document_id, user_id) VALUES (?,?)', [$d['id'], $v])->rowCount()) Notify::user($v, $d, 'Ai primit spre știință');
+                if (Db::q('INSERT IGNORE INTO document_viewers (document_id, user_id) VALUES (?,?)', [$d['id'], $v])->rowCount()) Notify::user($v, $d, 'Ai primit pentru informare');
                 $names[] = $n;
             }
             $depName = $dep ? (string) Db::val('SELECT name FROM departments WHERE id=?', [$dep]) : '';
-            Audit::log('document.repartizat', 'document', (int) $d['id'], array_filter(['către' => $target['full_name'] ?? null, 'departament' => $depName, 'termen' => d($due), 'spre știință' => implode(', ', $names)]));
+            Audit::log('document.repartizat', 'document', (int) $d['id'], array_filter(['către' => $target['full_name'] ?? null, 'departament' => $depName, 'termen' => d($due), 'pentru informare' => implode(', ', $names)]));
             if ($user) Notify::user($user, $d, 'Ți-a fost repartizat');
             else foreach (Db::all("SELECT DISTINCT u.id FROM users u JOIN role_permissions p ON p.role_id=u.role_id AND p.permission='doc.assign' JOIN role_permissions p2 ON p2.role_id=u.role_id AND p2.permission='doc.view_dept' WHERE u.active=1 AND u.department_id=?", [$dep]) as $h) {
                 if (self::findFor((int) $d['id'], (int) $h['id'])) Notify::user((int) $h['id'], $d, 'A fost repartizat departamentului tău');
