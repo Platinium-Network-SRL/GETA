@@ -251,6 +251,8 @@ function page_type_save(): void
     redirect('/admin/tipuri');
 }
 function page_logo(): void { Files::sendLogo(setting('logo')); }
+function page_favicon(): void { Files::sendIcon(setting('logo'), 'favicon'); }
+function page_apple_icon(): void { Files::sendIcon(setting('logo'), 'apple'); }
 function page_settings_page(): void { render('settings', ['title' => 'Setări', 'pending' => (int) Db::val("SELECT COUNT(*) FROM attachments WHERE index_status='pending' AND deleted_at IS NULL"), 'errors' => (int) Db::val("SELECT COUNT(*) FROM attachments WHERE index_status='error' AND deleted_at IS NULL"), 'heartbeat' => setting('worker_last_run')]); }
 function page_settings_save(): void
 {

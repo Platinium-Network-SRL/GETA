@@ -81,9 +81,50 @@ final class Files
         if (!(is_uploaded_file($f['tmp']) ? move_uploaded_file($f['tmp'], "$abs.new") : (PHP_SAPI === 'cli' && copy($f['tmp'], "$abs.new")))) throw new RuntimeException('Nu pot scrie logo-ul');
         chmod("$abs.new", 0640);
         rename("$abs.new", $abs);
+        foreach (self::ICONS as $name => $_) { @unlink(self::logoPath() . "-$name.png"); self::icon($name); }
         return self::LOGO_TYPES[$mime] . ':' . substr(hash_file('sha256', $abs), 0, 16);
     }
-    public static function deleteLogo(): void { @unlink(self::logoPath()); }
+    public static function deleteLogo(): void { foreach (array_merge([''], array_map(fn($n) => "-$n.png", array_keys(self::ICONS))) as $suffix) @unlink(self::logoPath() . $suffix); }
+
+    /** Pictogramele generate din logo: [latură, fundal alb]. */
+    private const ICONS = ['favicon' => [64, false], 'apple' => [180, true]];
+
+    /** Generează pictograma pătrată (logo centrat, fără deformare); null dacă extensia gd lipsește sau imaginea nu se poate citi. */
+    private static function icon(string $name): ?string
+    {
+        $path = self::logoPath() . "-$name.png";
+        if (is_file($path)) return $path;
+        if (!function_exists('imagecreatefromstring') || !is_file(self::logoPath())) return null;
+        $src = @imagecreatefromstring((string) file_get_contents(self::logoPath()));
+        if (!$src) return null;
+        [$size, $opaque] = self::ICONS[$name];
+        $pad = $opaque ? (int) round($size * 0.12) : 0;
+        $w = imagesx($src); $h = imagesy($src); $s = min(($size - 2 * $pad) / $w, ($size - 2 * $pad) / $h);
+        $nw = max(1, (int) round($w * $s)); $nh = max(1, (int) round($h * $s));
+        $dst = imagecreatetruecolor($size, $size);
+        imagealphablending($dst, false); imagesavealpha($dst, true);
+        imagefill($dst, 0, 0, $opaque ? imagecolorallocate($dst, 255, 255, 255) : imagecolorallocatealpha($dst, 0, 0, 0, 127));
+        imagealphablending($dst, $opaque); // pe fundal alb transparența logo-ului se amestecă; altfel se păstrează
+        imagecopyresampled($dst, $src, intdiv($size - $nw, 2), intdiv($size - $nh, 2), 0, 0, $nw, $nh, $w, $h);
+        $ok = imagepng($dst, "$path.new", 9) && rename("$path.new", $path);
+        if ($ok) chmod($path, 0640);
+        return $ok ? $path : null;
+    }
+
+    /** Favicon sau pictograma pentru ecranul telefonului; fără gd se trimite chiar logo-ul. */
+    public static function sendIcon(string $setting, string $name): never
+    {
+        $path = isset(self::ICONS[$name]) && $setting !== '' ? self::icon($name) : null;
+        if (!$path) self::sendLogo($setting);
+        session_write_close();
+        header('Content-Type: image/png');
+        header('Content-Length: ' . filesize($path));
+        header('Cache-Control: ' . (in('v') === $setting ? 'public, max-age=31536000, immutable' : 'no-cache'));
+        header("Content-Security-Policy: default-src 'none'; sandbox");
+        while (ob_get_level()) ob_end_clean();
+        readfile($path);
+        exit;
+    }
 
     public static function sendLogo(string $setting): never
     {

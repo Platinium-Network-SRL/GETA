@@ -17,7 +17,7 @@ SRC="$(cd "$(dirname "$0")" && pwd)"; APP=/opt/registratura; DB=registratura
 echo "== Pachete"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q nginx mariadb-server php-fpm php-cli php-mysql php-mbstring php-intl php-zip php-xml poppler-utils tesseract-ocr tesseract-ocr-ron cron openssl
+apt-get install -y -q nginx mariadb-server php-fpm php-cli php-mysql php-mbstring php-intl php-zip php-xml php-gd poppler-utils tesseract-ocr tesseract-ocr-ron cron openssl
 PHPV=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
 php -r 'exit(PHP_VERSION_ID >= 80100 ? 0 : 1);' || { echo "Este nevoie de PHP 8.1 sau mai nou (găsit $PHPV)."; exit 1; }
 svc() { if [ -d /run/systemd/system ]; then systemctl enable -q "$1" 2>/dev/null || true; systemctl "$2" "$1"; else service "$1" "$2"; fi; }
