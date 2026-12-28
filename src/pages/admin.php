@@ -48,8 +48,9 @@ function page_corr_merge(string $id): void
     Db::tx(function () use ($a, $b) {
         // numele scris în registru la momentul înregistrării nu se schimbă
         $n = Db::q('UPDATE documents SET correspondent_id=? WHERE correspondent_id=?', [$b['id'], $a['id']])->rowCount();
+        $nc = Db::q('UPDATE contracts SET correspondent_id=? WHERE correspondent_id=?', [$b['id'], $a['id']])->rowCount();
         Db::q('DELETE FROM correspondents WHERE id=?', [$a['id']]);
-        Audit::log('corespondent.unit', 'correspondent', (int) $b['id'], ['din' => $a['name'], 'in' => $b['name'], 'documente' => $n]);
+        Audit::log('corespondent.unit', 'correspondent', (int) $b['id'], ['din' => $a['name'], 'in' => $b['name'], 'documente' => $n] + ($nc ? ['contracte' => $nc] : []));
     });
     flash("„{$a['name']}” a fost unit cu „{$b['name']}”.");
     redirect('/corespondenti');

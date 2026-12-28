@@ -13,6 +13,9 @@ function self_test(): array
     }
     // înaintea tranzacției: verificarea parcurge tot jurnalul și nu trebuie să țină blocat capătul lui
     $audit = Audit::verify(); $ok($audit['ok'], 'jurnal: ' . $audit['message']);
+    foreach (['12.500,00' => '12500.00', '1500.50' => '1500.50', '1500.5' => '1500.50', '12.500' => '12500.00', '1.250.000' => '1250000.00', '1 500,5' => '1500.50', '750' => '750.00'] as $in => $want) {
+        $ok(Contracts::parseValue((string) $in) === $want, "valoare contract: „{$in}” dă " . Contracts::parseValue((string) $in) . ", nu $want");
+    }
     $pdo = Db::pdo(); $pdo->beginTransaction();
     try {
         $t = 'autotest-' . bin2hex(random_bytes(3)); $n = 0;

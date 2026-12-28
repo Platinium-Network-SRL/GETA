@@ -87,6 +87,17 @@ final class Contracts
         return $v === null ? '' : number_format((float) $v, 2, ',', '.') . " $cur";
     }
 
+    /** Suma scrisă românește (12.500,00) sau cu punct zecimal (1500.50, de pe tastaturile fără virgulă); null dacă e goală. */
+    public static function parseValue(string $s): ?string
+    {
+        $v = str_replace(' ', '', $s);
+        if ($v === '') return null;
+        // fără virgulă, un punct urmat de 1–2 cifre la final e zecimal; altfel punctele separă miile
+        $v = !str_contains($v, ',') && preg_match('/^-?\d+\.\d{1,2}$/', $v) ? $v : str_replace(['.', ','], ['', '.'], $v);
+        if (!is_numeric($v) || abs((float) $v) >= 1e13) throw new UserError('Valoarea contractului nu este un număr valid (ex. 12.500,00).');
+        return number_format((float) $v, 2, '.', '');
+    }
+
     /** Datele din formular, validate. */
     public static function fromInput(): array
     {
@@ -118,12 +129,7 @@ final class Contracts
             $nd = in_id('notice_days');
             $row['notice_days'] = $nd ? min(730, $nd) : null;
         }
-        $v = str_replace([' ', '.'], '', in('value'));
-        if ($v !== '') {
-            $v = str_replace(',', '.', $v);
-            if (!is_numeric($v) || abs((float) $v) >= 1e13) throw new UserError('Valoarea contractului nu este un număr valid (ex. 12.500,00).');
-            $row['value'] = number_format((float) $v, 2, '.', '');
-        }
+        $row['value'] = self::parseValue(in('value'));
         if ($row['department_id'] && !Db::val('SELECT 1 FROM departments WHERE id=?', [$row['department_id']])) throw new UserError('Departamentul nu există.');
         if ($row['responsible_id'] && !Db::val('SELECT 1 FROM users WHERE id=? AND active=1', [$row['responsible_id']])) throw new UserError('Responsabilul ales nu are cont activ.');
         $row['custom'] = json_encode(self::customInput(), JSON_UNESCAPED_UNICODE);
