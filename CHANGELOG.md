@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 2026.12.28.09
+
+- Update README to remove specific installation details
+- Adresa depozitului cu majuscule: GETA
+
 ## 2026.12.28.08
 
 - Sigla GETA în meniu și depozitul redenumit geta
