@@ -1,8 +1,9 @@
 <?php
 $id = (int) $d['id']; $work = Docs::canWork($d); $edit = Docs::canEdit($d); $assign = Docs::canAssign($d); $isOpen = in_array($d['status'], OPEN_STATUSES, true);
 $late = $isOpen && $d['due_date'] && $d['due_date'] < date('Y-m-d');
-$live = array_filter($files, fn($f) => !$f['deleted_at']); $previewable = ['application/pdf', 'image/png', 'image/jpeg'];
-$first = current(array_filter($live, fn($f) => in_array($f['mime'], $previewable, true))) ?: null;
+$live = array_filter($files, fn($f) => !$f['deleted_at']);
+// cum se previzualizează: pdf și img direct în browser, restul prin conținutul pregătit de server
+$kind = fn(array $f) => ['application/pdf' => 'pdf', 'image/png' => 'img', 'image/jpeg' => 'img'][$f['mime']] ?? 'data';
 $acts = ['document.inregistrat' => 'a înregistrat documentul', 'document.modificat' => 'a modificat', 'document.repartizat' => 'a repartizat', 'document.in_lucru' => 'a preluat în lucru', 'document.finalizat' => 'a finalizat', 'document.clasat' => 'a clasat', 'document.redeschis' => 'a redeschis', 'document.anulat' => 'a anulat înregistrarea', 'document.legat' => 'a legat documentul', 'document.legatura_stearsa' => 'a șters legătura', 'document.acces_retras' => 'a retras accesul', 'fisier.adaugat' => 'a adăugat fișiere', 'fisier.sters' => 'a șters un fișier', 'fisier.deschis' => 'a deschis', 'fisier.descarcat' => 'a descărcat', 'document.fisiere_eliminate' => 'a eliminat fișierele'];
 $row = function (string $l, ?string $v) { if ($v !== null && $v !== '') echo '<div><dt>' . e($l) . '</dt><dd>' . nl2br(e($v)) . '</dd></div>'; };
 $can = Auth::can(...);
@@ -25,13 +26,12 @@ $replyDir = $d['direction'] === 'OUT' ? 'IN' : 'OUT';
   ?></dl></section>
   <section class="card"><div class="sec-h"><h2>Fișiere</h2></div>
   <?php if (!$live): ?><p class="muted"><?= $d['purged_at'] ? 'Fișierele au fost eliminate la expirarea termenului de păstrare.' : 'Niciun fișier atașat.' ?></p><?php endif ?>
-  <ul class="files"><?php foreach ($live as $f): $pv = in_array($f['mime'], $previewable, true); ?><li><?= icon('file') ?><div><?php if ($pv): ?><a href="<?= url("/fisiere/{$f['id']}", ['vezi' => 1]) ?>" target="previzualizare" data-preview><?= e($f['original_name']) ?></a><?php else: ?><b><?= e($f['original_name']) ?></b><?php endif ?><small><?= human_size((int) $f['size']) ?> · <?= e($f['uploader']) ?>, <?= dt($f['uploaded_at']) ?><?= ['pending' => ' · se indexează', 'error' => ' · text neindexat', 'empty' => ' · fără text', 'ok' => ''][$f['index_status']] ?></small></div>
+  <ul class="files"><?php foreach ($live as $f): $k = $kind($f); $src = url("/fisiere/{$f['id']}", ['vezi' => 1]); ?><li><?= icon('file') ?><div><a href="<?= $k === 'data' ? url("/fisiere/{$f['id']}") : $src ?>" data-view="<?= $f['id'] ?>" data-kind="<?= $k ?>" data-src="<?= $k === 'data' ? '' : $src ?>" data-api="<?= url("/fisiere/{$f['id']}/previzualizare") ?>" data-dl="<?= url("/fisiere/{$f['id']}") ?>"><?= e($f['original_name']) ?></a><small><?= human_size((int) $f['size']) ?> · <?= e($f['uploader']) ?>, <?= dt($f['uploaded_at']) ?><?= ['pending' => ' · se indexează', 'error' => ' · text neindexat', 'empty' => ' · fără text', 'ok' => ''][$f['index_status']] ?></small></div>
     <a class="btn icon-only" href="<?= url("/fisiere/{$f['id']}") ?>" aria-label="Descarcă <?= e($f['original_name']) ?>"><?= icon('down') ?></a>
     <?php if ($edit): ?><details class="menu"><summary class="btn icon-only" aria-label="Șterge <?= e($f['original_name']) ?>"><?= icon('x') ?></summary><form method="post" class="menu-list pad" action="<?= url("/fisiere/{$f['id']}/sterge") ?>"><?= csrf_field() ?><label>Motivul ștergerii<input name="reason" required maxlength="255"></label><button class="btn danger">Șterge fișierul</button></form></details><?php endif ?></li><?php endforeach ?></ul>
   <?php foreach ($files as $f): if ($f['deleted_at']): ?><p class="muted small"><s><?= e($f['original_name']) ?></s> șters la <?= dt($f['deleted_at']) ?>: <?= e($f['deleted_reason']) ?></p><?php endif; endforeach ?>
   <?php if ($work): ?><form method="post" enctype="multipart/form-data" action="<?= url("/documente/$id/fisiere") ?>" data-guard><?= csrf_field() ?><label class="drop slim" data-drop><?= icon('upload') ?><span>Trage fișiere aici sau <u>alege-le</u></span><input type="file" name="files[]" multiple required accept="<?= Files::accept() ?>"></label><ul class="picked"></ul><button class="btn" data-on-picked hidden>Încarcă</button></form><?php endif ?>
-  <iframe class="preview" name="previzualizare" title="Previzualizare fișier" hidden></iframe>
-  <?php if ($first): ?><button type="button" class="btn" data-open-preview="<?= url("/fisiere/{$first['id']}", ['vezi' => 1]) ?>"><?= icon('eye') ?>Previzualizează</button><?php endif ?></section>
+  <?php if ($live): ?><button type="button" class="btn" data-view-first><?= icon('eye') ?>Previzualizează<?= count($live) > 1 ? ' (' . count($live) . ')' : '' ?></button><?php endif ?></section>
   <section class="card" id="comentarii"><h2>Comentarii</h2><?php foreach ($comments as $c): ?><article class="comment"><p><b><?= e($c['full_name']) ?></b> <small><?= dt($c['created_at']) ?></small></p><p><?= nl2br(e($c['body'])) ?></p></article><?php endforeach ?>
   <?php if (Docs::canComment($d)): ?><form method="post" action="<?= url("/documente/$id/comentariu") ?>" class="stack" data-guard><?= csrf_field() ?><label><span class="vh">Comentariu nou</span><textarea name="body" rows="2" required maxlength="5000" placeholder="Scrie un comentariu"></textarea></label><div><button class="btn">Adaugă comentariul</button></div></form><?php elseif (!$comments): ?><p class="muted">Niciun comentariu.</p><?php endif ?></section>
   <section class="card"><h2>Istoric</h2><ol class="history"><?php foreach ($events as $ev): $det = json_decode($ev['details'], true) ?: []; ?><li><small><?= dt($ev['at']) ?></small><div><b><?= e($ev['who']) ?></b> <?= e($acts[$ev['action']] ?? $ev['action']) ?><?php
@@ -62,3 +62,18 @@ $replyDir = $d['direction'] === 'OUT' ? 'IN' : 'OUT';
   <?php if (!$related): ?><p class="muted">Niciun document legat.</p><?php endif ?><?php if ($hidden > 0): ?><p class="muted small">Mai există <?= nr($hidden, 'document legat', 'documente legate') ?> la care nu ai acces.</p><?php endif ?>
   <?php if ($work): ?><details><summary>Leagă de alt document</summary><form method="post" action="<?= url("/documente/$id/legatura") ?>" class="stack"><?= csrf_field() ?><label>Număr<input name="ref" required placeholder="125/<?= date('Y') ?>"></label><label>Relație<select name="kind"><option value="conex">Document conex</option><option value="raspuns">Acest document răspunde la el</option></select></label><button class="btn">Leagă</button></form></details><?php endif ?></section>
 </aside></div>
+<?php if ($live): ?><dialog class="viewer" id="viewer" aria-labelledby="viewer-t">
+<header class="viewer-bar">
+  <div class="viewer-nav"><button type="button" class="btn icon-only" data-v="prev" aria-label="Fișierul anterior (←)" title="Anterior (←)"><?= icon('prev') ?></button><span class="viewer-count" data-v-count></span><button type="button" class="btn icon-only" data-v="next" aria-label="Fișierul următor (→)" title="Următor (→)"><?= icon('next') ?></button></div>
+  <h2 id="viewer-t" data-v-title></h2>
+  <div class="viewer-tools">
+    <label class="viewer-find" data-v-findbox hidden><?= icon('search') ?><input type="search" data-v-find placeholder="Caută în conținut" aria-label="Caută în conținut"><small data-v-hits aria-live="polite"></small></label>
+    <span class="viewer-zoom" data-v-imgtools hidden><button type="button" class="btn icon-only" data-v="zout" aria-label="Micșorează (−)" title="Micșorează (−)"><?= icon('zout') ?></button><button type="button" class="btn viewer-pct" data-v="fit" title="Potrivește în fereastră (0)" data-v-pct>100%</button><button type="button" class="btn icon-only" data-v="zin" aria-label="Mărește (+)" title="Mărește (+)"><?= icon('zin') ?></button><button type="button" class="btn icon-only" data-v="rot" aria-label="Rotește (R)" title="Rotește (R)"><?= icon('rot') ?></button></span>
+    <button type="button" class="btn" data-v="text" aria-pressed="false" title="Textul extras din fișier, inclusiv prin OCR (T)" hidden><?= icon('text') ?><span>Text</span></button>
+    <a class="btn icon-only" data-v-ext target="_blank" rel="noopener" aria-label="Deschide într-o filă nouă" title="Filă nouă"><?= icon('ext') ?></a>
+    <a class="btn icon-only" data-v-dl aria-label="Descarcă" title="Descarcă"><?= icon('down') ?></a>
+    <button type="button" class="btn icon-only" data-v="close" aria-label="Închide (Esc)" title="Închide (Esc)"><?= icon('x') ?></button>
+  </div>
+</header>
+<div class="viewer-body" data-v-body></div>
+</dialog><?php endif ?>

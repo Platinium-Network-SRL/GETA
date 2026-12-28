@@ -86,11 +86,155 @@ $$('[data-dep]').forEach(dep => {
 
 $$('[data-shows]').forEach(c => c.addEventListener('change', () => { document.getElementById(c.dataset.shows).hidden = !c.checked; }));
 
-// Previzualizare fișiere
-const frame = $('.preview');
-if (frame) {
-  $$('[data-preview]').forEach(a => a.addEventListener('click', () => { frame.hidden = false; const b = $('[data-open-preview]'); if (b) b.hidden = true; frame.scrollIntoView({ block: 'nearest' }); }));
-  $$('[data-open-preview]').forEach(b => b.addEventListener('click', () => { frame.hidden = false; frame.src = b.dataset.openPreview; b.hidden = true; }));
+// Previzualizare fișiere într-o fereastră: PDF, imagini (zoom, rotire), tabele, documente, text; căutare în conținut
+const dlg = $('#viewer');
+if (dlg) {
+  const items = $$('[data-view]'), body = $('[data-v-body]', dlg), title = $('[data-v-title]', dlg), count = $('[data-v-count]', dlg);
+  const findBox = $('[data-v-findbox]', dlg), find = $('[data-v-find]', dlg), hits = $('[data-v-hits]', dlg), imgTools = $('[data-v-imgtools]', dlg), pct = $('[data-v-pct]', dlg);
+  const btn = n => $(`[data-v="${n}"]`, dlg), ext = $('[data-v-ext]', dlg), dl = $('[data-v-dl]', dlg);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const cache = new Map();
+  let cur = -1, mode = 'orig', seq = 0, img = null, marks = [], markAt = -1, rows = null;
+
+  // căutare fără diacritice și fără majuscule; un caracter din text = un caracter în forma pliată
+  const fold = s => s.split('').map(c => { const f = c.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase(); return f.length === 1 ? f : c.toLowerCase().charAt(0) || c; }).join('');
+  const highlight = (node, q) => {
+    const text = node.textContent, f = fold(text); let i = f.indexOf(q), last = 0, n = 0;
+    if (!q || i < 0) { node.replaceChildren(text); return 0; }
+    const out = [];
+    while (i >= 0) { out.push(text.slice(last, i)); const m = el('mark', null, text.slice(i, i + q.length)); out.push(m); marks.push(m); n++; last = i + q.length; i = f.indexOf(q, last); }
+    out.push(text.slice(last)); node.replaceChildren(...out); return n;
+  };
+  const runFind = () => {
+    const q = fold(find.value.trim()); marks = []; markAt = -1;
+    $$('[data-searchable]', body).forEach(n => highlight(n, q));
+    if (rows) { rows.forEach(r => { r.hidden = q !== '' && !fold(r.textContent).includes(q); }); marks = marks.filter(m => !m.closest('tr[hidden]')); }
+    hits.textContent = q ? (marks.length ? `${marks.length} rezultate` : 'nimic găsit') : '';
+    if (marks.length) step(1);
+  };
+  const step = d => { if (!marks.length) return; marks[markAt]?.classList.remove('on'); markAt = (markAt + d + marks.length) % marks.length; marks[markAt].classList.add('on'); marks[markAt].scrollIntoView({ block: 'center', inline: 'nearest' }); hits.textContent = `${markAt + 1} din ${marks.length}`; };
+
+  const message = (msg, withDl = true) => { const box = el('div', 'viewer-msg'); box.append(el('p', null, msg)); if (withDl) { const a = el('a', 'btn primary', 'Descarcă fișierul'); a.href = items[cur].dataset.dl; box.append(a); } return box; };
+
+  const renderData = r => {
+    rows = null;
+    if (r.kind === 'none') return [message(r.message)];
+    if (r.kind === 'text') { const pre = el('pre', 'viewer-text', r.text); pre.dataset.searchable = ''; const out = [pre]; if (r.extracted) out.unshift(el('p', 'viewer-note', 'Text extras automat din fișier; aspectul original nu se păstrează.')); return out; }
+    if (r.kind === 'paras') {
+      const art = el('article', 'viewer-doc');
+      if (!r.paras.length) return [message('Documentul nu conține text.')];
+      r.paras.forEach(([t, h]) => { const p = el(h ? 'h3' : 'p', null, t); p.dataset.searchable = ''; art.append(p); });
+      return [art];
+    }
+    // tabele: o filă pentru fiecare foaie
+    const wrap = el('div', 'viewer-sheets'), tabs = el('div', 'viewer-tabs'), holder = el('div', 'viewer-grid');
+    const show = i => {
+      $$('button', tabs).forEach((b, j) => b.setAttribute('aria-selected', i === j));
+      const s = r.sheets[i]; if (!s || !s.rows.length) { holder.replaceChildren(message('Foaia este goală.', false)); rows = []; return; }
+      const width = Math.max(...s.rows.map(x => x.length)), t = el('table', 'viewer-table'), head = el('thead'), tb = el('tbody');
+      const tr = (cells, n, tag) => { const row = el('tr'); row.append(el('th', 'rn', n)); for (let c = 0; c < width; c++) { const td = el(tag, null, cells[c] ?? ''); td.dataset.searchable = ''; row.append(td); } return row; };
+      head.append(tr(s.rows[0], '', 'th')); s.rows.slice(1).forEach((x, i) => tb.append(tr(x, String(i + 2), 'td')));
+      t.append(head, tb); holder.replaceChildren(t); rows = [...tb.rows];
+      if (find.value.trim()) runFind();
+    };
+    if (!r.sheets.length) return [message('Fișierul nu conține date.')];
+    if (r.sheets.length > 1) { r.sheets.forEach((s, i) => { const b = el('button', null, s.name || `Foaia ${i + 1}`); b.type = 'button'; b.setAttribute('role', 'tab'); b.addEventListener('click', () => show(i)); tabs.append(b); }); wrap.append(tabs); }
+    wrap.append(holder); queueMicrotask(() => show(0));
+    return [wrap];
+  };
+
+  // imagine: potrivire în fereastră, zoom, rotire, deplasare prin tragere
+  const layoutImg = () => {
+    if (!img || !img.im.naturalWidth) return;
+    const { im, box } = img, rot = img.rot % 180 !== 0, nw = im.naturalWidth, nh = im.naturalHeight;
+    const W = body.clientWidth - 24, H = body.clientHeight - 24, bw = rot ? nh : nw, bh = rot ? nw : nh;
+    const s = img.fit ? Math.min(1, W / bw, H / bh) : img.scale; img.scale = s;
+    im.style.width = nw * s + 'px'; im.style.height = nh * s + 'px'; im.style.transform = `translate(-50%, -50%) rotate(${img.rot}deg)`;
+    box.style.width = bw * s + 'px'; box.style.height = bh * s + 'px';
+    pct.textContent = Math.round(s * 100) + '%';
+  };
+  const zoom = (f, cx, cy) => {
+    if (!img) return;
+    const old = img.scale, s = Math.min(8, Math.max(0.05, old * f));
+    const x = (body.scrollLeft + (cx ?? body.clientWidth / 2)) / old, y = (body.scrollTop + (cy ?? body.clientHeight / 2)) / old;
+    img.fit = false; img.scale = s; layoutImg();
+    body.scrollLeft = x * s - (cx ?? body.clientWidth / 2); body.scrollTop = y * s - (cy ?? body.clientHeight / 2);
+  };
+  body.addEventListener('wheel', ev => { if (!img || !(ev.ctrlKey || ev.metaKey)) return; ev.preventDefault(); const r = body.getBoundingClientRect(); zoom(ev.deltaY < 0 ? 1.15 : 1 / 1.15, ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+  let drag = null;
+  body.addEventListener('pointerdown', ev => { if (!img || ev.button !== 0) return; drag = { x: ev.clientX, y: ev.clientY, l: body.scrollLeft, t: body.scrollTop }; body.setPointerCapture(ev.pointerId); body.classList.add('grab'); });
+  body.addEventListener('pointermove', ev => { if (drag) { body.scrollLeft = drag.l - (ev.clientX - drag.x); body.scrollTop = drag.t - (ev.clientY - drag.y); } });
+  ['pointerup', 'pointercancel'].forEach(t => body.addEventListener(t, () => { drag = null; body.classList.remove('grab'); }));
+  body.addEventListener('dblclick', ev => { if (!img) return; const r = body.getBoundingClientRect(); if (img.fit) zoom(1 / img.scale, ev.clientX - r.left, ev.clientY - r.top); else { img.fit = true; layoutImg(); } });
+  new ResizeObserver(() => { if (img?.fit) layoutImg(); }).observe(body);
+
+  const load = async (it, url) => {
+    if (cache.has(url)) return cache.get(url);
+    const r = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json(); cache.set(url, data); return data;
+  };
+
+  const render = async () => {
+    const it = items[cur], k = it.dataset.kind, n = ++seq, original = mode === 'orig' && k !== 'data';
+    img = null; rows = null; marks = []; hits.textContent = '';
+    body.className = 'viewer-body'; body.scrollTo(0, 0);
+    imgTools.hidden = !(original && k === 'img');
+    findBox.hidden = original;
+    btn('text').hidden = k === 'data'; btn('text').setAttribute('aria-pressed', mode === 'text');
+    if (original && k === 'pdf') { const f = el('iframe', 'viewer-frame'); f.title = it.textContent; f.src = it.dataset.src; body.replaceChildren(f); return; }
+    if (original && k === 'img') {
+      const im = el('img'), box = el('div', 'viewer-img'); im.alt = it.textContent; im.draggable = false;
+      img = { im, box, fit: true, scale: 1, rot: 0 }; box.append(im); body.classList.add('img'); body.replaceChildren(box);
+      im.addEventListener('load', layoutImg); im.addEventListener('error', () => body.replaceChildren(message('Imaginea nu poate fi afișată.'))); im.src = it.dataset.src; return;
+    }
+    body.replaceChildren(el('p', 'viewer-loading', 'Se încarcă…'));
+    try {
+      const data = await load(it, it.dataset.api + (mode === 'text' ? '?text=1' : ''));
+      if (n !== seq) return;
+      body.replaceChildren(...renderData(data));
+      if (find.value.trim()) runFind();
+    } catch { if (n === seq) body.replaceChildren(message('Previzualizarea nu a putut fi încărcată.')); }
+  };
+
+  const open = i => {
+    cur = (i + items.length) % items.length; mode = 'orig';
+    const it = items[cur];
+    title.textContent = it.textContent; title.title = it.textContent;
+    count.textContent = items.length > 1 ? `${cur + 1} / ${items.length}` : '';
+    btn('prev').hidden = btn('next').hidden = items.length < 2;
+    ext.hidden = !it.dataset.src; if (it.dataset.src) ext.href = it.dataset.src;
+    dl.href = it.dataset.dl;
+    if (!dlg.open) { dlg.showModal(); document.documentElement.classList.add('modal-open'); }
+    history.replaceState(null, '', '#fisier-' + it.dataset.view);
+    render();
+  };
+  const close = () => dlg.close();
+  dlg.addEventListener('close', () => { seq++; body.replaceChildren(); img = null; document.documentElement.classList.remove('modal-open'); history.replaceState(null, '', location.pathname + location.search); });
+
+  items.forEach((a, i) => a.addEventListener('click', ev => { if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return; ev.preventDefault(); open(i); }));
+  $$('[data-view-first]').forEach(b => b.addEventListener('click', () => open(0)));
+  btn('prev').addEventListener('click', () => open(cur - 1));
+  btn('next').addEventListener('click', () => open(cur + 1));
+  btn('close').addEventListener('click', close);
+  btn('text').addEventListener('click', () => { mode = mode === 'text' ? 'orig' : 'text'; render(); });
+  btn('zin').addEventListener('click', () => zoom(1.25));
+  btn('zout').addEventListener('click', () => zoom(0.8));
+  btn('fit').addEventListener('click', () => { if (!img) return; if (img.fit) zoom(1 / img.scale); else { img.fit = true; layoutImg(); } });
+  btn('rot').addEventListener('click', () => { if (img) { img.rot = (img.rot + 90) % 360; layoutImg(); } });
+  dlg.addEventListener('click', ev => { if (ev.target === dlg) close(); }); // clic pe fundal
+  let t; find.addEventListener('input', () => { clearTimeout(t); t = setTimeout(runFind, 150); });
+  find.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); step(ev.shiftKey ? -1 : 1); } });
+  dlg.addEventListener('keydown', ev => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === 'f' && !findBox.hidden) { ev.preventDefault(); find.focus(); find.select(); return; }
+    if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const k = ev.key, act = { ArrowLeft: () => open(cur - 1), ArrowRight: () => open(cur + 1), '+': () => zoom(1.25), '=': () => zoom(1.25), '-': () => zoom(0.8), '0': () => btn('fit').click(), r: () => btn('rot').click(), t: () => { if (!btn('text').hidden) btn('text').click(); }, '/': () => { if (!findBox.hidden) find.focus(); } }[k];
+    if (act && !(['ArrowLeft', 'ArrowRight'].includes(k) && items.length < 2)) { ev.preventDefault(); act(); }
+  });
+  // legătură directă: /documente/12#fisier-34 deschide fișierul
+  const fromHash = () => { const m = location.hash.match(/^#fisier-(\d+)$/), i = m ? items.findIndex(a => a.dataset.view === m[1]) : -1; if (i >= 0 && i !== cur) open(i); else if (i >= 0 && !dlg.open) open(i); };
+  fromHash(); window.addEventListener('hashchange', fromHash);
 }
 
 // Coduri QR generate local

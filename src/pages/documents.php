@@ -185,6 +185,17 @@ function page_file_get(string $id): void
     if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') Audit::log($inline ? 'fisier.deschis' : 'fisier.descarcat', 'document', (int) $a['document_id'], ['fisier' => $a['original_name']]);
     Files::send($a, $inline);
 }
+/** Conținutul pentru fereastra de previzualizare (JSON); ?text=1 cere textul extras (OCR). */
+function page_file_preview(string $id): void
+{
+    $a = Db::one('SELECT * FROM attachments WHERE id=? AND deleted_at IS NULL', [(int) $id]) ?? throw new HttpError('Fișierul nu există.', 404);
+    Docs::get((int) $a['document_id']);
+    $text = in('text') === '1';
+    Audit::log('fisier.deschis', 'document', (int) $a['document_id'], ['fisier' => $a['original_name']] + ($text ? ['mod' => 'text'] : []));
+    session_write_close();
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($text ? Preview::extracted($a) : Preview::build($a), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+}
 function page_file_delete(string $id): void
 {
     $a = Db::one('SELECT * FROM attachments WHERE id=? AND deleted_at IS NULL', [(int) $id]) ?? throw new HttpError('Fișierul nu există.', 404);

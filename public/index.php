@@ -29,7 +29,7 @@ $routes = [
     ['POST', '/documente/(\d+)/comentariu', 'doc_comment', null], ['POST', '/documente/(\d+)/fisiere', 'doc_attach', null],
     ['POST', '/documente/(\d+)/legatura', 'doc_link', null], ['POST', '/documente/(\d+)/legatura/sterge', 'doc_unlink', null],
     ['POST', '/documente/(\d+)/cititor/sterge', 'doc_unview', null], ['POST', '/documente/(\d+)/eliminare', 'doc_purge', 'doc.purge'],
-    ['GET', '/fisiere/(\d+)', 'file_get', null], ['POST', '/fisiere/(\d+)/sterge', 'file_delete', null],
+    ['GET', '/fisiere/(\d+)', 'file_get', null], ['GET', '/fisiere/(\d+)/previzualizare', 'file_preview', null], ['POST', '/fisiere/(\d+)/sterge', 'file_delete', null],
     ['POST', '/cautari', 'search_save', null], ['POST', '/cautari/(\d+)/sterge', 'search_delete', null],
     ['GET', '/notificari', 'notif_page', null], ['GET', '/notificari/(\d+)', 'notif_open', null], ['POST', '/notificari/citite', 'notif_read', null],
     ['GET', '/api/corespondenti', 'corr_api', null],
