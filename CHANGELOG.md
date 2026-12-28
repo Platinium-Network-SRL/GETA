@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 2026.12.28.02
+
+- Autentificare prin Active Directory (LDAPS/StartTLS), configurabilă din Setări: conturi create automat după grupurile AD, mod mixt sau doar domeniu, test de conexiune, recuperare din consolă (auth-local)
+- Păstrarea autentificării până la 30 de zile, configurabilă din Setări; deconectarea celorlalte dispozitive din Profil
+
 ## 2026.12.28.01
 
 - Versiuni de forma AAAA.LL.ZZ.NN (data publicării + numărul zilei)
