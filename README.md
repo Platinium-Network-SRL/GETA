@@ -9,7 +9,7 @@ Aplicație web pentru evidența documentelor de intrare, de ieșire și interne,
 - **Termene**: termen și responsabil pentru fiecare document, termene de păstrare
 - **Alerte**: notificări în aplicație și pe e-mail pentru documente și contracte
 
-> Depozitul, directoarele de instalare și serviciile păstrează numele tehnic `registratura`.
+> Directoarele de instalare, baza de date și serviciile păstrează numele tehnic `registratura`.
 
 Cerințe: PHP 8.1+, MariaDB 10.6+, nginx
 Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local).
@@ -20,7 +20,7 @@ Această abordare reduce suprafața de atac și dependența de terți și permit
 Server sau container LXC curat, Debian 12/13 ori Ubuntu 22.04/24.04 (2 vCPU, 2 GB RAM; discul după volumul scanărilor).
 
 ```bash
-git clone https://github.com/Platinium-Network-SRL/registratura.git && cd registratura
+git clone https://github.com/Platinium-Network-SRL/geta.git && cd geta
 git checkout "$(git tag -l 'v*' --sort=-v:refname | head -1)"    # ultima versiune publicată
 sudo ./install.sh --domain registratura.firma.ro --company "Firma SRL" --admin admin --admin-name "Prenume Nume"
 ```
@@ -61,7 +61,7 @@ Aplicația este la http://localhost:8080 (portul se schimbă cu `HTTP_PORT` în 
 
 ## Versiuni și actualizare
 
-Versiunile au forma `AAAA.LL.ZZ.NN` (data publicării și numărul ei din acea zi). Lista lor, cu modificările fiecăreia, este în [Releases](https://github.com/Platinium-Network-SRL/registratura/releases) și în `CHANGELOG.md`. Versiunea instalată apare în meniul aplicației.
+Versiunile au forma `AAAA.LL.ZZ.NN` (data publicării și numărul ei din acea zi). Lista lor, cu modificările fiecăreia, este în [Releases](https://github.com/Platinium-Network-SRL/geta/releases) și în `CHANGELOG.md`. Versiunea instalată apare în meniul aplicației.
 
 Actualizarea se poate face manual, rulând din nou `install.sh` din versiunea nouă, sau automat: serverul preia singur fiecare versiune publicată, cu verificare și revenire la versiunea anterioară dacă ceva nu merge. Pașii sunt în `docs/publicare.md`.
 

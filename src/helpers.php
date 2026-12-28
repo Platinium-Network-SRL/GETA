@@ -68,14 +68,13 @@ function url(string $path, array $query = []): string
     return base_path() . $path . ($query ? '?' . http_build_query($query) : '');
 }
 function asset(string $f): string { return url("/assets/$f", ['v' => (string) @filemtime(__DIR__ . "/../public/assets/$f")]); }
-/** Codul sursă (AGPL): utilizatorii trebuie să-l poată obține. Se poate schimba din config, cu 'source_url'. */
 /** Numele produsului. Căile, baza de date și serviciile păstrează intenționat „registratura”. */
 const APP_NAME = 'GETA';
 const APP_TAGLINE = 'Gestiune, Evidență, Termene, Alerte';
-
 /** Text jucăuș dacă „modul Geta” e pornit, altfel varianta sobră. Doar pentru interfață. */
 function geta(string $sober, string $playful): string { return setting('geta_mode', '0') === '1' ? $playful : $sober; }
-const SOURCE_URL = 'https://github.com/Platinium-Network-SRL/registratura';
+/** Codul sursă (AGPL): utilizatorii trebuie să-l poată obține. Se poate schimba din config, cu 'source_url'. */
+const SOURCE_URL = 'https://github.com/Platinium-Network-SRL/geta';
 function source_url(): string { return (string) (cfg('source_url') ?: SOURCE_URL); }
 /** Versiunea, de forma AAAA.LL.ZZ.NN (src/VERSION, scrisă de tools/release.sh; goală până la prima publicare)
  *  și, pe server, commit-ul instalat (src/BUILD: „hash dată”, scris la publicare). */

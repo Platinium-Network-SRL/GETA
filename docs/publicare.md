@@ -15,11 +15,11 @@ Se aleg în `/etc/registratura-deploy.conf`, prin `REPO` și `BRANCH`:
 
 | Vrei să instalezi | REPO | BRANCH |
 |---|---|---|
-| versiunile publicate ale proiectului (recomandat) | `https://github.com/Platinium-Network-SRL/registratura.git` | `@versiuni` |
-| modificările tale, când decizi tu | `git@github.com:CONTUL-TAU/registratura.git` (fork-ul tău) | `production` |
+| versiunile publicate ale proiectului (recomandat) | `https://github.com/Platinium-Network-SRL/geta.git` | `@versiuni` |
+| modificările tale, când decizi tu | `git@github.com:CONTUL-TAU/geta.git` (fork-ul tău) | `production` |
 | modificările tale, la fiecare push | fork-ul tău | `main` |
 
-- **`@versiuni`** urmărește ultima versiune publicată (tag-urile `vAAAA.LL.ZZ.NN`, listate în [Releases](https://github.com/Platinium-Network-SRL/registratura/releases)), nu fiecare modificare în lucru. Depozitul este public, deci nu e nevoie de cheie.
+- **`@versiuni`** urmărește ultima versiune publicată (tag-urile `vAAAA.LL.ZZ.NN`, listate în [Releases](https://github.com/Platinium-Network-SRL/geta/releases)), nu fiecare modificare în lucru. Depozitul este public, deci nu e nevoie de cheie.
 - **Fork-ul tău**: lucrezi pe `main`, iar serverul instalează doar ce trimiți pe `production`:
 
   ```bash

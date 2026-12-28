@@ -20,7 +20,7 @@ small,.small{font-size:13px}.muted,small{color:var(--mut)}
 
 .side{grid-area:side;background:var(--side);color:#d5d7e6;padding:14px 12px;position:sticky;top:0;height:100vh;overflow:auto}
 .brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none;padding:2px 6px 18px}.brand:hover{color:#fff}
-.brand-mark{border:2px solid #a9a6ef;color:#cfcdfa;padding:3px 6px;font-weight:700;font-size:14px;line-height:1.2;outline:1px solid #a9a6ef;outline-offset:2px}
+.brand-mark{width:36px;height:36px;flex:none}
 .brand-logo{height:36px;max-width:72px;object-fit:contain;background:#fff;border-radius:6px;padding:3px;flex:none}
 .brand-name{display:grid;min-width:0;margin-left:4px}.brand-name small{color:#a3a7c0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side nav{display:grid;gap:2px}.side nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;color:#d5d7e6;text-decoration:none}
