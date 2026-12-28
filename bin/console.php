@@ -16,6 +16,11 @@ function self_test(): array
     foreach (['12.500,00' => '12500.00', '1500.50' => '1500.50', '1500.5' => '1500.50', '12.500' => '12500.00', '1.250.000' => '1250000.00', '1 500,5' => '1500.50', '750' => '750.00'] as $in => $want) {
         $ok(Contracts::parseValue((string) $in) === $want, "valoare contract: „{$in}” dă " . Contracts::parseValue((string) $in) . ", nu $want");
     }
+    // 2FA: exemplul oficial din RFC 6238 (secretul „12345678901234567890”, momentul 59 s = pasul 1) și refuzul codului deja folosit
+    $ok(Totp::code('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 1) === '287082', '2FA: codul calculat nu corespunde standardului RFC 6238');
+    $s2 = Totp::secret(); $now = intdiv(time(), 30);
+    $ok(Totp::verify($s2, Totp::code($s2, $now)) === $now, '2FA: codul curent este respins');
+    $ok(Totp::verify($s2, Totp::code($s2, $now), $now) === null, '2FA: același cod este acceptat de două ori');
     $pdo = Db::pdo(); $pdo->beginTransaction();
     try {
         $t = 'autotest-' . bin2hex(random_bytes(3)); $n = 0;
