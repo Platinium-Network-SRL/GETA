@@ -3,6 +3,9 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 // numărare în română: 1 rezultat, 5 rezultate, 25 de rezultate (ca nr() din PHP)
 const nr = (n, one, many) => n === 1 ? `1 ${one}` : `${n.toLocaleString('ro-RO')} ${n === 0 || (n % 100 > 0 && n % 100 < 20) ? '' : 'de '}${many}`;
 
+// Pe ecran îngust, căutarea are un text scurt (cel lung s-ar tăia)
+{ const q = $('#gq'); if (q) { const long = q.placeholder, mq = matchMedia('(max-width:820px)'), f = () => { q.placeholder = mq.matches ? 'Caută' : long; }; mq.addEventListener('change', f); f(); } }
+
 // Meniu mobil, meniuri derulante
 $$('[data-toggle]').forEach(b => b.addEventListener('click', () => {
   b.setAttribute('aria-expanded', document.getElementById(b.dataset.toggle).classList.toggle('open'));

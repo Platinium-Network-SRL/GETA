@@ -44,5 +44,6 @@ $val = isset($old) ? (string) ($old['value'] ?? '') : (($c['value'] ?? null) ===
 <?php if (!$c): ?>  <h2>Fișiere</h2><label class="drop" data-drop><?= icon('upload') ?><span>Trage aici contractul scanat și anexele sau <u>alege-le</u></span><input type="file" name="files[]" multiple accept="<?= Files::accept() ?>"></label><ul class="picked"></ul>
   <p class="muted small">PDF, imagini, Office, e-mail. Maximum <?= (int) cfg('max_upload_mb') ?> MB pe fișier. După salvare poți adăuga oricând alte fișiere și documente din registratură.</p><?php endif ?>
 </div></div>
+<p class="small muted req-note">Câmpurile marcate cu <span aria-hidden="true">*</span> sunt obligatorii.</p>
 <div class="form-act"><button class="btn primary"><?= $c ? 'Salvează modificările' : 'Adaugă contractul' ?></button><a class="btn ghost" href="<?= url($c ? "/contracte/{$c['id']}" : '/contracte') ?>">Renunță</a></div>
 </form>

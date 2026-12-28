@@ -31,5 +31,6 @@ $open = $new ? array_filter([$v['tracking_no'] ?? '', $v['pages'] ?? '', $v['ann
   <label>Dosar<input name="dossier" value="<?= $g('dossier') ?>" maxlength="120"></label><label>Locul originalului<input name="location" value="<?= $g('location') ?>" maxlength="120" placeholder="raft, biblioraft"></label></div></details>
   </div></div></div>
 <?php if (!empty($dup)): ?><label class="check"><input type="checkbox" name="confirm_dup" value="1">Este un document diferit, înregistrează-l</label><?php endif ?>
+<p class="small muted req-note">Câmpurile marcate cu <span aria-hidden="true">*</span> sunt obligatorii.</p>
 <div class="form-act"><?php if (!$new): ?><p class="autosave" data-autosave-status role="status" aria-live="polite">Modificările se salvează automat.</p><?php endif ?><button class="btn primary"<?= $new ? '' : ' data-autosave-submit' ?>><?= $new ? 'Înregistrează' : 'Salvează modificările' ?></button><?php if ($new && !$related): ?><button class="btn" name="next" value="nou">Înregistrează și continuă cu altul</button><?php endif ?><a class="btn ghost" href="<?= $doc ? url("/documente/{$doc['id']}") : url('/documente') ?>"><?= $new ? 'Renunță' : 'Înapoi la document' ?></a></div>
 </form>
