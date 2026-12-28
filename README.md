@@ -1,6 +1,9 @@
 # Registratură
 
-Aplicație web pentru evidența intrărilor, ieșirilor și documentelor interne. PHP 8.1+, MariaDB 10.6+, nginx. Fără framework, fără Composer, fără resurse încărcate de pe alte servere.
+Aplicație web de registratură pentru evidența documentelor de intrare, de ieșire și interne.
+
+Cerințe: PHP 8.1+, MariaDB 10.6+, nginx
+Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local)
 
 ## Instalare
 
