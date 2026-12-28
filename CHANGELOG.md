@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 2026.12.28.04
+
+- Date personale (GDPR): ștergere definitivă a fișierelor, anonimizarea corespondenților și a conturilor, raport pentru cererile de acces, CNP validat și mascat, ștergerea automată a IP-urilor din jurnal și a notificărilor vechi, termen de păstrare pentru contracte, pagină de informare
+
 ## 2026.12.28.03
 
 - release.sh: semnalează migrările care se aplică cu registratura-deploy --migrate
