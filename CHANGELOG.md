@@ -1,5 +1,12 @@
 # Istoricul versiunilor
 
+## 2026.12.28.08
+
+- Sigla GETA în meniu și depozitul redenumit geta
+- Modul Geta: mesaje mai prietenoase, opțional
+- Documentația folosește numele GETA
+- Numele aplicației devine GETA
+
 ## 2026.12.28.07
 
 - Ajutor în meniul din stânga
