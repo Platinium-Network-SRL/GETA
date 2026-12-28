@@ -25,7 +25,7 @@ NOTES=$(git log --no-merges --format='- %s' ${LAST:+"$LAST"..}HEAD | grep -v -E 
 [ -n "$NOTES" ] || die "nimic nou de la ${LAST:-început}."
 
 echo "Versiune nouă: v$NEW${LAST:+ (anterioara: $LAST)}"
-if [ -n "$LAST" ] && ! git diff --quiet "$LAST" HEAD -- sql/; then echo "ATENȚIE: sql/ s-a schimbat; pe servere migrarea se aplică manual."; fi
+if [ -n "$LAST" ] && ! git diff --quiet "$LAST" HEAD -- sql/; then if git diff --quiet "$LAST" HEAD -- sql/ ":(exclude)sql/migrations"; then echo "ATENȚIE: versiunea are migrări noi; pe servere actualizarea se face cu: registratura-deploy --migrate"; else echo "ATENȚIE: sql/ s-a schimbat; pe servere migrarea se aplică manual."; fi; fi
 echo; echo "$NOTES"; echo
 if [ $YES = 0 ]; then read -r -p "Public versiunea $NEW? [d/N] " r; [[ $r =~ ^[dDyY] ]] || die "anulat."; fi
 
