@@ -43,10 +43,10 @@ final class Search
         return strlen($s) >= 4 ? $s : $w;
     }
 
-    /** @return array{0:string,1:string,2:array,3:array} [joins, where, argumente join, argumente where] */
+    /** @return array{0:string,1:string,2:array} [joins, where, argumente join] */
     public static function sql(array $terms): array
     {
-        $join = ''; $where = ''; $ja = []; $wa = [];
+        $join = ''; $where = ''; $ja = [];
         foreach ($terms as $i => $t) {
             // MATCH în ramuri separate ale unui UNION, ca fiecare să folosească indexul FULLTEXT propriu
             if ($t['ft'] !== null) {
@@ -63,7 +63,7 @@ final class Search
             }
             array_push($ja, ...$args);
         }
-        return [$join, $where, $ja, $wa];
+        return [$join, $where, $ja];
     }
 
     /** Escapează textul și marchează cuvintele găsite, ignorând diacriticele. */

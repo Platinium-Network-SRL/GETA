@@ -20,7 +20,7 @@ final class Xlsx
             foreach (array_values($vals) as $i => $v) {
                 if ($v === null || $v === '') continue;
                 $ref = $name($i) . $r;
-                fwrite($f, is_int($v) ? "<c r=\"$ref\" s=\"$style\"><v>$v</v></c>" : "<c r=\"$ref\" s=\"$style\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{$x($v)}</t></is></c>");
+                fwrite($f, is_int($v) || is_float($v) ? "<c r=\"$ref\" s=\"$style\"><v>$v</v></c>" : "<c r=\"$ref\" s=\"$style\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{$x($v)}</t></is></c>");
             }
             fwrite($f, '</row>');
         };

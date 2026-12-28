@@ -104,7 +104,7 @@ try {
         case 'self-test': // verifică regulile critice pe date temporare; totul se anulează la final
             $fails = self_test(); echo $fails ? "EȘUAT:\n- " . implode("\n- ", $fails) . "\n" : "Autoverificare reușită.\n"; exit($fails ? 2 : 0);
         case 'test-mail':
-            Mailer::send($argv[2] ?? '', 'Test registratură', "Mesaj de test trimis la " . now() . ".\nDiacritice: ăâîșț."); echo "Trimis.\n";
+            Mailer::send($argv[2] ?? '', 'Test ' . APP_NAME, "Mesaj de test trimis la " . now() . ".\nDiacritice: ăâîșț."); echo "Trimis.\n";
             break;
         default:
             echo "Comenzi: worker | create-admin | reset-password | auth-local | verify-audit | verify-files | reindex | self-test | test-mail\n"; exit($cmd === '' ? 0 : 1);

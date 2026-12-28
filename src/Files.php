@@ -116,22 +116,19 @@ final class Files
     {
         $path = isset(self::ICONS[$name]) && $setting !== '' ? self::icon($name) : null;
         if (!$path) self::sendLogo($setting);
-        session_write_close();
-        header('Content-Type: image/png');
-        header('Content-Length: ' . filesize($path));
-        header('Cache-Control: ' . (in('v') === $setting ? 'public, max-age=31536000, immutable' : 'no-cache'));
-        header("Content-Security-Policy: default-src 'none'; sandbox");
-        while (ob_get_level()) ob_end_clean();
-        readfile($path);
-        exit;
+        self::sendImage($path, 'image/png', $setting);
     }
 
     public static function sendLogo(string $setting): never
     {
         [$ext] = explode(':', $setting) + [''];
         $mime = array_search($ext, self::LOGO_TYPES, true);
-        $path = self::logoPath();
-        if ($mime === false || !is_file($path)) throw new HttpError('Logo-ul nu există.', 404);
+        if ($mime === false || !is_file(self::logoPath())) throw new HttpError('Logo-ul nu există.', 404);
+        self::sendImage(self::logoPath(), $mime, $setting);
+    }
+
+    private static function sendImage(string $path, string $mime, string $setting): never
+    {
         session_write_close();
         header('Content-Type: ' . $mime);
         header('Content-Length: ' . filesize($path));

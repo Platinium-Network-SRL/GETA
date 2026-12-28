@@ -27,9 +27,9 @@ function page_doc_list(): void
             $r['snippet'] = '';
             $pos = array_filter($terms, fn($t) => !$t['neg']);
             $missing = array_filter($pos, fn($t) => !str_contains($r['search_text'], $t['needle']));
-            if ($missing) foreach (Db::all("SELECT id, original_name, content_raw FROM attachments WHERE document_id=? AND deleted_at IS NULL AND content_raw<>''", [$r['id']]) as $a) {
-                if ($s = Search::snippet($a['content_raw'], $missing)) { $r['snippet'] = $s; $r['snippet_file'] = $a['original_name']; break; }
-            }
+            // doar fișierul care conține cuvântul lipsă, nu textul tuturor fișierelor documentului
+            $a = $missing ? Db::one("SELECT original_name, content_raw FROM attachments WHERE document_id=? AND deleted_at IS NULL AND content_text LIKE ? LIMIT 1", [$r['id'], '%' . reset($missing)['needle'] . '%']) : null;
+            if ($a && ($s = Search::snippet((string) $a['content_raw'], $missing))) { $r['snippet'] = $s; $r['snippet_file'] = $a['original_name']; }
         }
         unset($r);
     } catch (UserError $e) { $error = $e->getMessage(); }

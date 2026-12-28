@@ -301,7 +301,8 @@ final class Contracts
             // de la data de expirare inițială, cu un multiplu al perioadei: ziua nu alunecă de la o prelungire la alta
             $from = $c['end_date_initial'] ?? $c['end_date'];
             $k = 0; do $end = self::addMonths($from, ++$k * (int) $c['renew_months']); while ($end < $today);
-            Db::q('UPDATE contracts SET end_date=?, updated_at=?, version=version+1 WHERE id=? AND end_date=?', [$end, now(), $c['id'], $c['end_date']]);
+            // modificat între timp de altcineva: nu se prelungește și nu se scrie nimic în jurnal
+            if (!Db::q('UPDATE contracts SET end_date=?, updated_at=?, version=version+1 WHERE id=? AND end_date=?', [$end, now(), $c['id'], $c['end_date']])->rowCount()) continue;
             Audit::log('contract.prelungit', 'contract', (int) $c['id'], ['expira la' => [d($c['end_date']), d($end)], 'mod' => 'automat']);
             self::notify($c, 'Prelungit automat până la ' . d($end), "renew-{$c['id']}-$end");
         }
