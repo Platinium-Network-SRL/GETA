@@ -1,5 +1,9 @@
 # Istoricul versiunilor
 
+## 2026.12.28.13
+
+- Căutarea citește doar fișierul care conține cuvântul; prelungirea automată nu mai scrie în jurnal fără modificare; valorile cu zecimale sunt numere în Excel; curățenie
+
 ## 2026.12.28.12
 
 - Unirea corespondenților mută și contractele; valoarea contractului acceptă și punct zecimal
