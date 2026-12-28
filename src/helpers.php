@@ -35,6 +35,9 @@ const PERMISSIONS = [
         'settings.manage' => 'Administrează registre, tipuri de documente și setări',
         'audit.view' => 'Vede jurnalul de audit',
     ],
+    'Date personale' => [
+        'gdpr.manage' => 'Răspunde la cererile privind datele personale: caută tot ce există despre o persoană, anonimizează și șterge definitiv fișiere',
+    ],
 ];
 const DIRECTIONS = ['IN' => 'Intrare', 'OUT' => 'Ieșire', 'INT' => 'Intern'];
 const STATUSES = ['inregistrat' => 'Înregistrat', 'repartizat' => 'Repartizat', 'in_lucru' => 'În lucru', 'finalizat' => 'Finalizat', 'clasat' => 'Clasat', 'anulat' => 'Anulat'];

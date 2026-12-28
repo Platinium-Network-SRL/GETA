@@ -6,3 +6,4 @@
 <label>Parolă<input type="password" name="password" autocomplete="current-password" required <?= empty($username) ? '' : 'autofocus' ?>></label>
 <?php if ($days = Auth::rememberDays()): ?><label class="check"><input type="checkbox" name="remember" value="1"<?= !empty($remember) ? ' checked' : '' ?>>Păstrează-mă autentificat <?= nr($days, 'zi', 'zile') ?></label><?php endif ?>
 <button class="btn primary">Intră în cont</button></form>
+<?php if (setting('privacy_text') !== ''): ?><p class="guest-foot"><a href="<?= url('/confidentialitate') ?>">Informare privind datele personale</a></p><?php endif ?>

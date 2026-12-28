@@ -71,6 +71,25 @@ Fiecare contract are un dosar: datele lui (partener, numere, obiect, termene, va
 - **Prelungire automată**: după data expirării, contractul se prelungește singur cu perioada aleasă, iar schimbarea apare în istoric.
 - Contractele încetate sau reziliate rămân în evidență, dar nu mai primesc avertizări.
 
+## Date personale (GDPR)
+
+Dreptul „Date personale” (din **Roluri și drepturi**; Administratorul îl are) dă acces la:
+
+- **Rapoarte › Date despre o persoană**: caută după nume, CNP, e-mail sau telefon în corespondenți, în registru (inclusiv în textul fișierelor), în contracte și în conturi, cu export Excel pentru răspunsul la cererea de acces. Fiecare căutare se înregistrează în jurnalul de audit.
+- **Ștergere definitivă a unui fișier** (pictograma coș, la fișierele unui document sau contract): fișierul dispare de pe disc împreună cu textul extras; în dosar și în jurnal rămâne doar mențiunea ștergerii și motivul. Copiile de siguranță îl mai conțin până expiră (implicit 30 de zile).
+- **Anonimizarea unui corespondent**: se șterg CNP-ul/CUI-ul, adresa, e-mailul, telefonul și observațiile. Numele scris în registru și în contracte rămâne, fiind evidență cu termen legal de păstrare (art. 17 alin. (3) lit. b)).
+- **Anonimizarea unui cont de utilizator** dezactivat: numele, utilizatorul și e-mailul se înlocuiesc cu „Utilizator #N”. Jurnalul de audit păstrează numele de utilizator, ca dovadă a acțiunilor.
+
+Automat, o dată pe zi: adresele IP din jurnalul de audit se șterg după 12 luni, iar notificările după 6 luni (cele care ar fi retrimise rămân până se închide documentul). Contractele încheiate apar după 10 ani în **Rapoarte › Termene de păstrare**, de unde fișierele lor se elimină pe bază de proces-verbal. Termenele se schimbă din **Setări › Date personale**.
+
+Jurnalul de audit rămâne neschimbabil: baza de date permite doar ștergerea IP-ului, a cărui amprentă rămâne în semnătură, deci verificarea integrității funcționează în continuare.
+
+La corespondenții persoane fizice, CNP-ul este validat și apare mascat în liste și în sugestii (`1********3450`).
+
+În **Setări** se completează și informarea privind prelucrarea datelor (art. 13). Pornește de la modelul propus, completează textele dintre paranteze drepte și verifică-l. Pagina „Confidențialitate” apare apoi pe pagina de autentificare și în meniu.
+
+Țin de companie, nu de aplicație: registrul activităților de prelucrare (art. 30), procedura pentru incidente (notificarea ANSPDCP în 72 de ore), instruirea utilizatorilor, o copie de siguranță pe alt echipament și, unde e cazul, criptarea discului serverului.
+
 ## Actualizare
 
 Manual: preia versiunea nouă (`git fetch --tags && git checkout vAAAA.LL.ZZ.NN`) și rulează din nou `install.sh --domain ...`. Datele, `config.php` și configurația nginx se păstrează, iar migrările din `sql/migrations` se aplică automat.

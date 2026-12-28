@@ -9,7 +9,9 @@ function page_corr_api(): void
     if (!Auth::can('doc.create_in') && !Auth::can('doc.create_out') && !Auth::can('doc.create_int') && !Auth::can('doc.edit') && !Auth::can('contract.manage')) throw new HttpError('Interzis', 403);
     $q = mb_substr(in('q'), 0, 100);
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(mb_strlen($q) < 2 ? [] : Db::all('SELECT id, name, tax_id FROM correspondents WHERE active=1 AND (name LIKE ? OR tax_id LIKE ?) ORDER BY name LIKE ? DESC, name LIMIT 10', [like($q), like($q), addcslashes($q, '%_\\') . '%']), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    $rows = mb_strlen($q) < 2 ? [] : Db::all('SELECT id, name, tax_id FROM correspondents WHERE active=1 AND (name LIKE ? OR tax_id LIKE ?) ORDER BY name LIKE ? DESC, name LIMIT 10', [like($q), like($q), addcslashes($q, '%_\\') . '%']);
+    foreach ($rows as &$r) $r['tax_id'] = Gdpr::maskId($r['tax_id']);
+    echo json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 function page_corr_list(): void
 {
@@ -29,6 +31,9 @@ function page_corr_save(string $id): void
     $row = ['name' => in_text('name', 190, 'Denumire', true), 'tax_id' => in_text('tax_id', 20, 'CUI'), 'kind' => in_enum('kind', CORR_KINDS, 'companie'), 'address' => in_text('address', 255, 'Adresă'),
         'email' => in_text('email', 190, 'E-mail'), 'phone' => in_text('phone', 40, 'Telefon'), 'notes' => in_text('notes', 500, 'Observații'), 'active' => in('active') === '1' ? 1 : 0];
     if ($row['email'] !== '' && !filter_var($row['email'], FILTER_VALIDATE_EMAIL)) throw new UserError('Adresa de e-mail nu este validă.');
+    $row['tax_id'] = preg_replace('/\s+/', '', $row['tax_id']);
+    if ($row['kind'] === 'persoana' && preg_match('/^\d{13}$/', $row['tax_id']) && !Gdpr::isCnp($row['tax_id'])) throw new UserError('CNP-ul nu este valid: verifică cifrele.');
+    if ($id !== 'nou' && Db::val('SELECT anonymized_at FROM correspondents WHERE id=?', [(int) $id])) throw new UserError('Corespondentul este anonimizat și nu mai poate fi modificat.');
     if ($id === 'nou') $id = (string) Db::insert('correspondents', $row); else Db::update('correspondents', $row, 'id=?', [(int) $id]);
     Audit::log('corespondent.salvat', 'correspondent', (int) $id, ['denumire' => $row['name']]);
     flash('Corespondentul a fost salvat.');
@@ -68,7 +73,7 @@ function page_users_list(): void
 }
 function page_user_form(string $id): void
 {
-    $u = $id === 'nou' ? ['id' => null, 'username' => '', 'full_name' => '', 'email' => '', 'role_id' => '', 'department_id' => '', 'active' => 1, 'totp_secret' => null, 'last_login_at' => null] : (Db::one('SELECT * FROM users WHERE id=?', [(int) $id]) ?? throw new HttpError('Utilizatorul nu există.', 404));
+    $u = $id === 'nou' ? ['id' => null, 'username' => '', 'full_name' => '', 'email' => '', 'role_id' => '', 'department_id' => '', 'active' => 1, 'totp_secret' => null, 'last_login_at' => null, 'anonymized_at' => null] : (Db::one('SELECT * FROM users WHERE id=?', [(int) $id]) ?? throw new HttpError('Utilizatorul nu există.', 404));
     $shown = $_SESSION['show_password'] ?? null; unset($_SESSION['show_password']);
     render('user_form', ['title' => $u['id'] ? $u['full_name'] : 'Utilizator nou', 'u' => $u, 'password' => $shown,
         'roles' => Db::pairs('SELECT id, name FROM roles ORDER BY id'), 'deps' => Db::pairs('SELECT id, name FROM departments WHERE active=1 ORDER BY name'),
@@ -78,6 +83,7 @@ function page_user_save(string $id): void
 {
     $new = $id === 'nou';
     $old = $new ? null : (Db::one('SELECT * FROM users WHERE id=?', [(int) $id]) ?? throw new HttpError('Utilizatorul nu există.', 404));
+    if ($old && $old['anonymized_at']) throw new UserError('Contul este anonimizat și nu mai poate fi modificat.');
     $row = ['full_name' => in_text('full_name', 120, 'Nume complet', true), 'email' => in_text('email', 190, 'E-mail'), 'role_id' => in_id('role_id') ?? throw new UserError('Alege un rol.'), 'department_id' => in_id('department_id'), 'active' => in('active') === '1' ? 1 : 0];
     if ($row['email'] !== '' && !filter_var($row['email'], FILTER_VALIDATE_EMAIL)) throw new UserError('Adresa de e-mail nu este validă.');
     if (!Db::val('SELECT 1 FROM roles WHERE id=?', [$row['role_id']])) throw new UserError('Rolul nu există.');
@@ -114,6 +120,7 @@ function page_user_reset(string $id): void
     $u = Db::one('SELECT * FROM users WHERE id=?', [(int) $id]) ?? throw new HttpError('Utilizatorul nu există.', 404);
     guard_role((int) $u['role_id']);
     if ((int) $id === Auth::id()) throw new UserError('Pentru contul tău folosește pagina de profil.');
+    if ($u['anonymized_at']) throw new UserError('Contul este anonimizat.');
     if (in('what') === '2fa') {
         Db::update('users', ['totp_secret' => null, 'totp_last_step' => 0], 'id=?', [$id]);
         Audit::log('2fa.resetat', 'user', (int) $id, ['utilizator' => $u['username']]);
@@ -259,7 +266,11 @@ function page_settings_page(): void { $test = $_SESSION['ldap_test'] ?? null; un
 function page_settings_save(): void
 {
     $new = ['company_name' => in_text('company_name', 150, 'Denumirea companiei', true), 'company_details' => in_text('company_details', 300, 'Date de identificare'), 'require_2fa' => in('require_2fa') === '1' ? '1' : '0',
-        'log_all_views' => in('log_all_views') === '1' ? '1' : '0', 'due_warning_days' => (string) min(60, in_id('due_warning_days') ?? 0), 'session_minutes' => (string) min(720, max(5, in_id('session_minutes') ?? 60)), 'remember_days' => (string) min(Auth::REMEMBER_MAX_DAYS, in_id('remember_days') ?? 0), 'contract_alert_days' => (string) min(365, max(1, in_id('contract_alert_days') ?? 30))];
+        'log_all_views' => in('log_all_views') === '1' ? '1' : '0', 'due_warning_days' => (string) min(60, in_id('due_warning_days') ?? 0), 'session_minutes' => (string) min(720, max(5, in_id('session_minutes') ?? 60)), 'remember_days' => (string) min(Auth::REMEMBER_MAX_DAYS, in_id('remember_days') ?? 0), 'contract_alert_days' => (string) min(365, max(1, in_id('contract_alert_days') ?? 30)),
+        'audit_ip_months' => (string) min(120, max(1, in_id('audit_ip_months') ?? 12)), 'notif_keep_months' => (string) min(60, max(1, in_id('notif_keep_months') ?? 6)),
+        'contract_retention_years' => (string) min(100, max(1, in_id('contract_retention_years') ?? 10)), 'privacy_text' => trim(str_replace("\r\n", "\n", in_text('privacy_text', 20000, 'Informarea privind datele personale')))];
+    // modelul nemodificat nu se publică
+    if ($new['privacy_text'] === trim(privacy_template())) $new['privacy_text'] = '';
     // logo-ul se validează primul: un fișier respins nu lasă setările salvate pe jumătate
     $logo = Files::uploaded('logo');
     if (count($logo) > 1) throw new UserError('Încarcă un singur fișier pentru logo.');

@@ -15,6 +15,7 @@ try {
             while (time() < $end && Text::indexPending(5)) $beat();
             Notify::dueReminders();
             Contracts::reminders();
+            Gdpr::housekeeping();
             try { Notify::sendMails(); } catch (Throwable $e) { error_log('E-mail: ' . $e->getMessage()); }
             Db::q('DELETE FROM login_attempts WHERE at<?', [date('Y-m-d H:i:s', time() - 86400)]);
             break;
@@ -43,14 +44,14 @@ try {
             $r = Audit::verify(); echo $r['message'] . "\n"; exit($r['ok'] ? 0 : 2);
         case 'verify-files': // recalculează SHA-256 pentru fiecare fișier
             $bad = 0; $n = 0; $last = 0;
-            while ($rows = Db::all('SELECT a.id, a.document_id, a.stored_path, a.sha256 FROM attachments a JOIN documents d ON d.id=a.document_id WHERE a.id>? AND d.purged_at IS NULL ORDER BY a.id LIMIT 500', [$last])) foreach ($rows as $a) {
+            while ($rows = Db::all('SELECT a.id, a.document_id, a.stored_path, a.sha256 FROM attachments a JOIN documents d ON d.id=a.document_id WHERE a.id>? AND d.purged_at IS NULL AND a.purged_at IS NULL ORDER BY a.id LIMIT 500', [$last])) foreach ($rows as $a) {
                 $last = $a['id']; $n++; $p = cfg('storage') . '/files/' . $a['stored_path'];
                 $st = !is_file($p) ? 'LIPSĂ' : (hash_file('sha256', $p) === $a['sha256'] ? '' : 'MODIFICAT');
                 if ($st) { $bad++; echo "$st: fișier #{$a['id']}, document #{$a['document_id']} ({$a['stored_path']})\n"; }
             }
             echo "Verificate: $n. Probleme: $bad.\n"; exit($bad ? 2 : 0);
         case 'reindex': // reface textul de căutare al atașamentelor
-            echo Db::q("UPDATE attachments SET index_status='pending' WHERE deleted_at IS NULL")->rowCount() . " fișiere puse la indexat; worker-ul le procesează.\n";
+            echo Db::q("UPDATE attachments SET index_status='pending' WHERE deleted_at IS NULL")->rowCount() + Db::q("UPDATE contract_files SET index_status='pending' WHERE deleted_at IS NULL")->rowCount() . " fișiere puse la indexat; worker-ul le procesează.\n";
             break;
         case 'test-mail':
             Mailer::send($argv[2] ?? '', 'Test registratură', "Mesaj de test trimis la " . now() . ".\nDiacritice: ăâîșț."); echo "Trimis.\n";

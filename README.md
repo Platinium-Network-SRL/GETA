@@ -1,6 +1,6 @@
 # Registratură
 
-Aplicație web de registratură pentru evidența documentelor de intrare, de ieșire și interne, cu evidența contractelor (termene, avertizări, dosar cu fișiere și documente).
+Aplicație web de registratură pentru evidența documentelor de intrare, de ieșire și interne, cu evidența contractelor (termene, avertizări, dosar cu fișiere și documente) și instrumente pentru GDPR (raport pentru o persoană, anonimizare, ștergere definitivă, termene de păstrare).
 
 Cerințe: PHP 8.1+, MariaDB 10.6+, nginx
 Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local).

@@ -14,6 +14,7 @@ if (str_starts_with((string) cfg('base_url'), 'https://')) header('Strict-Transp
 /** [metodă, rută, funcție, drept necesar]; drept: null = orice utilizator autentificat, '' = public */
 $routes = [
     ['GET', '/logo', 'logo', ''], ['GET', '/favicon', 'favicon', ''], ['GET', '/apple-touch-icon', 'apple_icon', ''],
+    ['GET', '/confidentialitate', 'privacy', ''],
     ['GET', '/login', 'login_form', ''], ['POST', '/login', 'login_post', ''],
     ['GET', '/login/cod', 'login2fa_form', ''], ['POST', '/login/cod', 'login2fa_post', ''],
     ['POST', '/logout', 'logout_post', null],
@@ -29,23 +30,23 @@ $routes = [
     ['POST', '/documente/(\d+)/comentariu', 'doc_comment', null], ['POST', '/documente/(\d+)/fisiere', 'doc_attach', null],
     ['POST', '/documente/(\d+)/legatura', 'doc_link', null], ['POST', '/documente/(\d+)/legatura/sterge', 'doc_unlink', null],
     ['POST', '/documente/(\d+)/cititor/sterge', 'doc_unview', null], ['POST', '/documente/(\d+)/eliminare', 'doc_purge', 'doc.purge'],
-    ['GET', '/fisiere/(\d+)', 'file_get', null], ['GET', '/fisiere/(\d+)/previzualizare', 'file_preview', null], ['POST', '/fisiere/(\d+)/sterge', 'file_delete', null],
+    ['GET', '/fisiere/(\d+)', 'file_get', null], ['GET', '/fisiere/(\d+)/previzualizare', 'file_preview', null], ['POST', '/fisiere/(\d+)/sterge', 'file_delete', null], ['POST', '/fisiere/(\d+)/elimina', 'file_erase', 'gdpr.manage'],
     ['POST', '/cautari', 'search_save', null], ['POST', '/cautari/(\d+)/sterge', 'search_delete', null],
     ['GET', '/contracte', 'contract_list', null], ['GET', '/contracte/export', 'contract_export', null],
     ['GET', '/contracte/nou', 'contract_new', null], ['POST', '/contracte/nou', 'contract_create', null],
     ['GET', '/contracte/campuri', 'contract_fields', 'settings.manage'], ['POST', '/contracte/campuri', 'contract_field_save', 'settings.manage'],
     ['GET', '/contracte/(\d+)', 'contract_view', null],
     ['GET', '/contracte/(\d+)/modifica', 'contract_edit', null], ['POST', '/contracte/(\d+)/modifica', 'contract_update', null],
-    ['POST', '/contracte/(\d+)/stare', 'contract_status', null], ['POST', '/contracte/(\d+)/fisiere', 'contract_attach', null],
+    ['POST', '/contracte/(\d+)/stare', 'contract_status', null], ['POST', '/contracte/(\d+)/eliminare', 'contract_purge', 'doc.purge'], ['POST', '/contracte/(\d+)/fisiere', 'contract_attach', null],
     ['POST', '/contracte/(\d+)/document', 'contract_link', null], ['POST', '/contracte/(\d+)/document/sterge', 'contract_unlink', null],
-    ['GET', '/contracte/fisiere/(\d+)', 'contract_file_get', null], ['GET', '/contracte/fisiere/(\d+)/previzualizare', 'contract_file_preview', null], ['POST', '/contracte/fisiere/(\d+)/sterge', 'contract_file_delete', null],
+    ['GET', '/contracte/fisiere/(\d+)', 'contract_file_get', null], ['GET', '/contracte/fisiere/(\d+)/previzualizare', 'contract_file_preview', null], ['POST', '/contracte/fisiere/(\d+)/sterge', 'contract_file_delete', null], ['POST', '/contracte/fisiere/(\d+)/elimina', 'contract_file_erase', 'gdpr.manage'],
     ['GET', '/notificari', 'notif_page', null], ['GET', '/notificari/(\d+)', 'notif_open', null], ['POST', '/notificari/citite', 'notif_read', null],
     ['GET', '/api/corespondenti', 'corr_api', null],
     ['GET', '/corespondenti', 'corr_list', 'nomen.manage'], ['GET', '/corespondenti/(\d+|nou)', 'corr_form', 'nomen.manage'],
-    ['POST', '/corespondenti/(\d+|nou)', 'corr_save', 'nomen.manage'], ['POST', '/corespondenti/(\d+)/uneste', 'corr_merge', 'nomen.manage'],
-    ['GET', '/rapoarte', 'report_page', 'report.view'], ['GET', '/rapoarte/registru', 'report_register', 'report.view'], ['GET', '/rapoarte/pastrare', 'report_retention', 'report.view'],
+    ['POST', '/corespondenti/(\d+|nou)', 'corr_save', 'nomen.manage'], ['POST', '/corespondenti/(\d+)/uneste', 'corr_merge', 'nomen.manage'], ['POST', '/corespondenti/(\d+)/anonimizeaza', 'corr_anonymize', 'gdpr.manage'],
+    ['GET', '/rapoarte', 'report_page', 'report.view'], ['GET', '/rapoarte/registru', 'report_register', 'report.view'], ['GET', '/rapoarte/pastrare', 'report_retention', 'report.view'], ['GET', '/rapoarte/persoana', 'report_person', 'gdpr.manage'],
     ['GET', '/admin/utilizatori', 'users_list', 'user.manage'], ['GET', '/admin/utilizatori/(\d+|nou)', 'user_form', 'user.manage'], ['POST', '/admin/utilizatori/(\d+|nou)', 'user_save', 'user.manage'],
-    ['POST', '/admin/utilizatori/(\d+)/resetare', 'user_reset', 'user.manage'],
+    ['POST', '/admin/utilizatori/(\d+)/resetare', 'user_reset', 'user.manage'], ['POST', '/admin/utilizatori/(\d+)/anonimizeaza', 'user_anonymize', 'user.manage'],
     ['GET', '/admin/roluri', 'roles_list', 'user.manage'], ['GET', '/admin/roluri/(\d+|nou)', 'role_form', 'user.manage'], ['POST', '/admin/roluri/(\d+|nou)', 'role_save', 'user.manage'],
     ['GET', '/admin/departamente', 'deps_page', 'user.manage'], ['POST', '/admin/departamente', 'dep_save', 'user.manage'],
     ['GET', '/admin/registre', 'regs_page', 'settings.manage'], ['GET', '/admin/registre/(\d+|nou)', 'reg_form', 'settings.manage'], ['POST', '/admin/registre/(\d+|nou)', 'reg_save', 'settings.manage'],
@@ -64,7 +65,7 @@ $fail = function (int $code, string $msg): void {
 
 try {
     Auth::startSession();
-    foreach (['auth', 'documents', 'contracts', 'admin', 'reports'] as $p) require __DIR__ . "/../src/pages/$p.php";
+    foreach (['auth', 'documents', 'contracts', 'admin', 'reports', 'gdpr'] as $p) require __DIR__ . "/../src/pages/$p.php";
     $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
     if (base_path() !== '' && str_starts_with($path, base_path())) $path = substr($path, strlen(base_path()));
     $path = $path === '/' || $path === '' ? '/' : rtrim($path, '/');

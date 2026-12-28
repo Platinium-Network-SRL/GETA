@@ -41,5 +41,7 @@ function page_report_register(): void
 function page_report_retention(): void
 {
     [$w, $a] = Docs::visible();
-    render('retention', ['title' => 'Termene de păstrare', 'rows' => Db::all(Docs::SELECT . " WHERE d.retention_until<? AND d.purged_at IS NULL AND $w ORDER BY d.retention_until, d.id LIMIT 200", [date('Y-m-d'), ...$a])]);
+    [$cw, $ca] = Contracts::visible();
+    render('retention', ['title' => 'Termene de păstrare', 'rows' => Db::all(Docs::SELECT . " WHERE d.retention_until<? AND d.purged_at IS NULL AND $w ORDER BY d.retention_until, d.id LIMIT 200", [date('Y-m-d'), ...$a]),
+        'contracts' => Db::all(Contracts::SELECT . ' WHERE ' . Gdpr::contractExpiredSql() . " AND $cw ORDER BY COALESCE(c.closed_date, c.end_date), c.id LIMIT 200", $ca)]);
 }
