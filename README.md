@@ -9,8 +9,6 @@ Aplicație web pentru evidența documentelor de intrare, de ieșire și interne,
 - **Termene**: termen și responsabil pentru fiecare document, termene de păstrare
 - **Alerte**: notificări în aplicație și pe e-mail pentru documente și contracte
 
-> Directoarele de instalare, baza de date și serviciile păstrează numele tehnic `registratura`.
-
 Cerințe: PHP 8.1+, MariaDB 10.6+, nginx
 Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local).
 Această abordare reduce suprafața de atac și dependența de terți și permite funcționarea integrală în rețeaua internă, fără acces la internet.
