@@ -61,6 +61,17 @@ function url(string $path, array $query = []): string
     return base_path() . $path . ($query ? '?' . http_build_query($query) : '');
 }
 function asset(string $f): string { return url("/assets/$f", ['v' => (string) @filemtime(__DIR__ . "/../public/assets/$f")]); }
+/** Codul sursă (AGPL): utilizatorii trebuie să-l poată obține. Se poate schimba din config, cu 'source_url'. */
+const SOURCE_URL = 'https://github.com/Platinium-Network-SRL/registratura';
+function source_url(): string { return (string) (cfg('source_url') ?: SOURCE_URL); }
+/** Versiunea (src/VERSION) și, pe server, commit-ul instalat (src/BUILD: „hash dată”, scris la publicare). */
+function app_version(): string { static $v = null; return $v ??= trim((string) @file_get_contents(__DIR__ . '/VERSION')) ?: '0.0.0'; }
+function app_build(): ?array
+{
+    static $b = false;
+    if ($b === false) { $p = preg_split('/\s+/', trim((string) @file_get_contents(__DIR__ . '/BUILD'))); $b = count($p) === 2 ? ['commit' => $p[0], 'date' => $p[1]] : null; }
+    return $b;
+}
 /** Adresa logo-ului companiei sau null dacă nu e încărcat. */
 function logo_url(): ?string { $v = setting('logo'); return $v === '' ? null : url('/logo', ['v' => $v]); }
 /** Etichetele pentru favicon: din logo-ul companiei, dacă există. */

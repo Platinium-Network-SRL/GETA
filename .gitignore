@@ -10,3 +10,5 @@ storage/**
 *.zip
 .DS_Store
 .*/settings.local.json
+# generat la publicare
+src/BUILD

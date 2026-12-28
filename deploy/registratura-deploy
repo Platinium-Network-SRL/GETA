@@ -42,6 +42,8 @@ trap 'exit 1' INT TERM
 echo "Commit nou: $("${G[@]}" log -1 --format='%h %s' "$NEW")"
 rm -rf "$STAGE"; mkdir -m 700 "$STAGE"
 "${G[@]}" archive "$NEW" "${DIRS[@]}" | tar -x -C "$STAGE" --no-same-owner
+# commit-ul și data lui, afișate în aplicație lângă versiune
+printf '%s %s\n' "${NEW:0:7}" "$("${G[@]}" log -1 --format=%cs "$NEW")" > "$STAGE/src/BUILD"
 [ -z "$(find "$STAGE" -type l)" ] || { echo "Repo-ul conține legături simbolice; refuz."; exit 1; }
 [ -f "$STAGE/public/index.php" ] && [ -f "$STAGE/bin/console.php" ] && [ -f "$STAGE/bin/backup.sh" ] || { echo "Lipsesc fișiere esențiale."; exit 1; }
 while IFS= read -r -d '' f; do php -l "$f" >/dev/null || { echo "Eroare de sintaxă: ${f#"$STAGE"/}"; exit 1; }; done < <(find "$STAGE" -name '*.php' -print0)

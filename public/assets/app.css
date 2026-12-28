@@ -25,6 +25,9 @@ small,.small{font-size:13px}.muted,small{color:var(--mut)}
 .brand-name{display:grid;min-width:0;margin-left:4px}.brand-name small{color:#a3a7c0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side nav{display:grid;gap:2px}.side nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;color:#d5d7e6;text-decoration:none}
 .side nav a:hover{background:#2d3050;color:#fff}.side nav a[aria-current]{background:#3d3a9c;color:#fff;font-weight:600}.side :focus-visible{outline-color:#cfcdfa}
+.side-ver{margin:18px 10px 0;font-size:12px;color:#8f93ad}
+.side-ver a{color:#a3a7c0}
+.side-ver a:hover{color:#fff}
 .nav-h{font-size:13px;color:#a3a7c0;padding:16px 10px 4px}
 .top{grid-area:top;display:flex;gap:10px;align-items:center;padding:0 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
 .btn.menu-btn{display:none}
