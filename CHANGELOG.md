@@ -1,5 +1,10 @@
 # Istoricul versiunilor
 
+## 2026.12.28.14
+
+- Autoverificarea acoperă și codurile 2FA
+- Căutarea găsește documentele după CUI-ul adăugat ulterior; unirea corespondenților alege prin completare automată
+
 ## 2026.12.28.13
 
 - Căutarea citește doar fișierul care conține cuvântul; prelungirea automată nu mai scrie în jurnal fără modificare; valorile cu zecimale sunt numere în Excel; curățenie
