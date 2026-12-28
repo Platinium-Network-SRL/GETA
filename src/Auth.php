@@ -15,7 +15,7 @@ final class Auth
 
     public static function startSession(): void
     {
-        $https = str_starts_with((string) cfg('base_url'), 'https://');
+        $https = self::https();
         ini_set('session.save_path', cfg('storage') . '/sessions');
         ini_set('session.gc_maxlifetime', '43200');
         ini_set('session.gc_probability', '1');
@@ -24,14 +24,14 @@ final class Auth
         session_name($https ? '__Host-reg' : 'reg');
         session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
         session_start();
-        if (empty($_SESSION['uid'])) return;
+        if (empty($_SESSION['uid'])) { self::resume(); return; }
         $u = self::load((int) $_SESSION['uid']);
         $idle = max(5, (int) setting('session_minutes', '60')) * 60;
         if (!$u || !$u['active'] || (int) $u['session_version'] !== (int) $_SESSION['ver']
             || time() - (int) $_SESSION['seen'] > $idle || time() - (int) $_SESSION['login'] > 43200) {
             $_SESSION = [];
             session_regenerate_id(true);
-            flash('Sesiunea a expirat. Autentifică-te din nou.', 'warn');
+            if (!self::resume()) flash('Sesiunea a expirat. Autentifică-te din nou.', 'warn');
             return;
         }
         $_SESSION['seen'] = time();
@@ -60,7 +60,7 @@ final class Auth
     }
 
     /** true = autentificat; false = mai e nevoie de codul 2FA */
-    public static function login(string $username, string $password): bool
+    public static function login(string $username, string $password, bool $remember = false): bool
     {
         $username = mb_substr($username, 0, 60);
         if (self::throttled($username)) throw new UserError('Prea multe încercări eșuate. Reîncearcă peste ' . self::WINDOW_MIN . ' minute.');
@@ -72,10 +72,11 @@ final class Auth
         if (password_needs_rehash($hash, PASSWORD_BCRYPT, ['cost' => 12])) Db::update('users', ['password_hash' => self::hash($password)], 'id=?', [$u['id']]);
         if ($u['totp_secret']) {
             session_regenerate_id(true);
-            $_SESSION['pending2fa'] = ['uid' => (int) $u['id'], 'at' => time()];
+            $_SESSION['pending2fa'] = ['uid' => (int) $u['id'], 'at' => time(), 'remember' => $remember];
             return false;
         }
         self::establish($u);
+        if ($remember) self::remember($u);
         return true;
     }
 
@@ -89,21 +90,70 @@ final class Auth
         // UPDATE condiționat: același cod nu trece de două ori nici în cereri simultane
         if ($step === null || !Db::q('UPDATE users SET totp_last_step=? WHERE id=? AND totp_last_step<?', [$step, $u['id'], $step])->rowCount()) self::fail($u['username'], '2fa');
         self::establish($u);
+        if (!empty($p['remember'])) self::remember($u);
     }
 
-    private static function establish(array $u): void
+    private static function establish(array $u, bool $resumed = false): void
     {
         session_regenerate_id(true);
         $_SESSION = ['uid' => (int) $u['id'], 'ver' => (int) $u['session_version'], 'seen' => time(), 'login' => time()];
         Db::q('DELETE FROM login_attempts WHERE username=?', [$u['username']]);
         Db::update('users', ['last_login_at' => now()], 'id=?', [$u['id']]);
         self::$user = self::load((int) $u['id']);
-        Audit::log('login', 'user', (int) $u['id']);
+        Audit::log('login', 'user', (int) $u['id'], $resumed ? ['mod' => 'autentificare păstrată'] : []);
     }
+
+    /* ---- Păstrarea autentificării: cookie semnat cu app_key, valabil cel mult remember_days (≤ 30) de la autentificare.
+       Conține versiunea sesiunii: schimbarea parolei, resetarea sau „deconectează celelalte dispozitive” îl anulează. ---- */
+    public const REMEMBER_MAX_DAYS = 30;
+    public static function rememberDays(): int { return max(0, min(self::REMEMBER_MAX_DAYS, (int) setting('remember_days', '30'))); }
+    private static function https(): bool { return str_starts_with((string) cfg('base_url'), 'https://'); }
+    private static function remCookie(): string { return self::https() ? '__Host-rem' : 'rem'; }
+    private static function remSign(string $payload): string { return hash_hmac('sha256', $payload, 'remember' . cfg('app_key')); }
+    private static function remSet(string $value, int $expires): void
+    {
+        setcookie(self::remCookie(), $value, ['expires' => $expires, 'path' => '/', 'secure' => self::https(), 'httponly' => true, 'samesite' => 'Lax']);
+    }
+
+    /** Emite cookie-ul; $expires păstrează termenul inițial când cookie-ul doar se reînnoiește (fără prelungire). */
+    private static function remember(array $u, ?int $expires = null): void
+    {
+        $days = self::rememberDays();
+        if (!$days) return;
+        $expires ??= time() + $days * 86400;
+        $payload = implode('.', [(int) $u['id'], (int) $u['session_version'], $expires, bin2hex(random_bytes(8))]);
+        self::remSet($payload . '.' . self::remSign($payload), $expires);
+    }
+
+    /** Termenul și utilizatorul din cookie, dacă semnătura e validă și termenul nu a trecut. */
+    private static function remRead(): ?array
+    {
+        $c = $_COOKIE[self::remCookie()] ?? '';
+        if (!is_string($c) || !preg_match('/^(\d+)\.(\d+)\.(\d+)\.[0-9a-f]{16}\.([0-9a-f]{64})$/D', $c, $m)) return null;
+        if (!hash_equals(self::remSign(substr($c, 0, -65)), $m[4])) return null;
+        $exp = (int) $m[3];
+        // termenul trecut sau mai lung decât permite acum setarea (dacă administratorul a redus-o)
+        if ($exp <= time() || $exp > time() + self::rememberDays() * 86400) return null;
+        return ['uid' => (int) $m[1], 'ver' => (int) $m[2], 'exp' => $exp];
+    }
+
+    /** Reface sesiunea din cookie; false dacă nu există unul valabil. */
+    private static function resume(): bool
+    {
+        if (!isset($_COOKIE[self::remCookie()])) return false;
+        $r = self::remRead();
+        $u = $r ? Db::one('SELECT * FROM users WHERE id=? AND active=1', [$r['uid']]) : null;
+        if (!$u || (int) $u['session_version'] !== $r['ver']) { self::forget(); return false; }
+        self::establish($u, true);
+        return true;
+    }
+
+    public static function forget(): void { if (isset($_COOKIE[self::remCookie()])) self::remSet('', 1); }
 
     public static function logout(): void
     {
         if (self::$user) Audit::log('logout', 'user', self::id());
+        self::forget();
         $_SESSION = [];
         session_regenerate_id(true);
     }
@@ -122,7 +172,12 @@ final class Auth
     public static function bumpSession(int $userId): void
     {
         Db::q('UPDATE users SET session_version=session_version+1 WHERE id=?', [$userId]);
-        if ($userId === self::id()) { session_regenerate_id(true); $_SESSION['ver'] = (int) Db::val('SELECT session_version FROM users WHERE id=?', [$userId]); }
+        if ($userId === self::id()) {
+            $r = self::remRead();
+            session_regenerate_id(true); $_SESSION['ver'] = (int) Db::val('SELECT session_version FROM users WHERE id=?', [$userId]);
+            // dispozitivul curent rămâne păstrat, cu același termen; celelalte își pierd cookie-ul
+            if ($r && $r['uid'] === $userId) self::remember(['id' => $userId, 'session_version' => $_SESSION['ver']], $r['exp']);
+        }
     }
 
     public static function randomPassword(): string

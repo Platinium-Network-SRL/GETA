@@ -18,7 +18,7 @@ $routes = [
     ['GET', '/login/cod', 'login2fa_form', ''], ['POST', '/login/cod', 'login2fa_post', ''],
     ['POST', '/logout', 'logout_post', null],
     ['GET', '/profil', 'profile_page', null], ['POST', '/profil/parola', 'profile_password', null],
-    ['POST', '/profil/2fa', 'profile_2fa', null], ['POST', '/profil/preferinte', 'profile_prefs', null],
+    ['POST', '/profil/2fa', 'profile_2fa', null], ['POST', '/profil/preferinte', 'profile_prefs', null], ['POST', '/profil/sesiuni', 'profile_sessions', null],
     ['GET', '/', 'dashboard', null],
     ['GET', '/documente', 'doc_list', null], ['GET', '/documente/export', 'doc_export', 'report.export'],
     ['GET', '/documente/nou', 'doc_new', null], ['POST', '/documente/nou', 'doc_create', null],

@@ -257,7 +257,7 @@ function page_settings_page(): void { render('settings', ['title' => 'Setări', 
 function page_settings_save(): void
 {
     $new = ['company_name' => in_text('company_name', 150, 'Denumirea companiei', true), 'company_details' => in_text('company_details', 300, 'Date de identificare'), 'require_2fa' => in('require_2fa') === '1' ? '1' : '0',
-        'log_all_views' => in('log_all_views') === '1' ? '1' : '0', 'due_warning_days' => (string) min(60, in_id('due_warning_days') ?? 0), 'session_minutes' => (string) min(720, max(5, in_id('session_minutes') ?? 60))];
+        'log_all_views' => in('log_all_views') === '1' ? '1' : '0', 'due_warning_days' => (string) min(60, in_id('due_warning_days') ?? 0), 'session_minutes' => (string) min(720, max(5, in_id('session_minutes') ?? 60)), 'remember_days' => (string) min(Auth::REMEMBER_MAX_DAYS, in_id('remember_days') ?? 0)];
     // logo-ul se validează primul: un fișier respins nu lasă setările salvate pe jumătate
     $logo = Files::uploaded('logo');
     if (count($logo) > 1) throw new UserError('Încarcă un singur fișier pentru logo.');

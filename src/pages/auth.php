@@ -2,6 +2,13 @@
 declare(strict_types=1);
 
 function page_login_form(): void { if (Auth::user()) redirect('/'); render('login', ['title' => 'Autentificare'], 'layout_guest'); }
+function page_profile_sessions(): void
+{
+    Auth::bumpSession(Auth::id());
+    Audit::log('sesiuni.inchise', 'user', Auth::id());
+    flash('Celelalte dispozitive au fost deconectate. Pe acesta rămâi autentificat.');
+    redirect('/profil');
+}
 
 function after_login(?string $back): never
 {
@@ -14,9 +21,9 @@ function page_login_post(): void
     $back = $_SESSION['back'] ?? null;
     try {
         $p = $_POST['password'] ?? '';
-        if (!Auth::login(in('username'), is_string($p) ? $p : '')) { $_SESSION['back'] = $back; redirect('/login/cod'); }
+        if (!Auth::login(in('username'), is_string($p) ? $p : '', in('remember') === '1')) { $_SESSION['back'] = $back; redirect('/login/cod'); }
     } catch (UserError $e) {
-        render('login', ['title' => 'Autentificare', 'error' => $e->getMessage(), 'username' => in('username')], 'layout_guest');
+        render('login', ['title' => 'Autentificare', 'error' => $e->getMessage(), 'username' => in('username'), 'remember' => in('remember') === '1'], 'layout_guest');
         return;
     }
     after_login($back);
