@@ -1,6 +1,6 @@
 # Actualizare automată din Git
 
-`registratura-deploy` ține un server la zi cu un depozit Git. Un timer systemd verifică la fiecare 3 minute dacă a apărut ceva nou. Când găsește o versiune nouă:
+`registratura-deploy` ține un server GETA la zi cu un depozit Git. Un timer systemd verifică la fiecare 3 minute dacă a apărut ceva nou. Când găsește o versiune nouă:
 
 1. verifică sintaxa fișierelor PHP;
 2. face o copie a versiunii instalate;

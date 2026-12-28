@@ -1,6 +1,6 @@
 # Manual de utilizare
 
-Ghid scurt pentru cei care lucrează zilnic în Registratură. Instalarea și administrarea serverului sunt descrise separat, în documentația tehnică.
+Ghid scurt pentru cei care lucrează zilnic în GETA. Instalarea și administrarea serverului sunt descrise separat, în documentația tehnică.
 
 Ce vezi și ce poți face depinde de rolul primit de la administrator. Dacă lipsește un buton sau un meniu descris aici, contul tău nu are dreptul respectiv.
 

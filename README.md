@@ -1,6 +1,15 @@
-# Registratură
+# GETA
 
-Aplicație web de registratură pentru evidența documentelor de intrare, de ieșire și interne, cu evidența contractelor (termene, avertizări, dosar cu fișiere și documente) și instrumente pentru GDPR (raport pentru o persoană, anonimizare, ștergere definitivă, termene de păstrare).
+**Gestiune, Evidență, Termene, Alerte.** Registratura firmei, pe serverul tău.
+
+Aplicație web pentru evidența documentelor de intrare, de ieșire și interne, cu evidența contractelor (termene, avertizări, dosar cu fișiere și documente) și instrumente pentru GDPR (raport pentru o persoană, anonimizare, ștergere definitivă, termene de păstrare).
+
+- **Gestiune**: înregistrare, repartizare, rezolvare și clasare, cu roluri și drepturi
+- **Evidență**: numerotare automată, registru, căutare și în textul scanărilor, jurnal de audit semnat
+- **Termene**: termen și responsabil pentru fiecare document, termene de păstrare
+- **Alerte**: notificări în aplicație și pe e-mail pentru documente și contracte
+
+> Depozitul, directoarele de instalare și serviciile păstrează numele tehnic `registratura`.
 
 Cerințe: PHP 8.1+, MariaDB 10.6+, nginx
 Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local).
@@ -64,6 +73,8 @@ Acest depozit este întreținut de Platinium Network SRL și nu primește modifi
 
 Copyright © 2026 Platinium Network SRL
 
-Aplicația registratură este software liber: îl poți folosi, modifica și redistribui în condițiile [GNU Affero General Public License, versiunea 3](LICENSE). Dacă oferi unor utilizatori o versiune modificată prin rețea (de exemplu, ca serviciu web), trebuie să le pui la dispoziție și codul sursă al acelei versiuni.
+GETA este software liber: îl poți folosi, modifica și redistribui în condițiile [GNU Affero General Public License, versiunea 3](LICENSE). Dacă oferi unor utilizatori o versiune modificată prin rețea (de exemplu, ca serviciu web), trebuie să le pui la dispoziție și codul sursă al acelei versiuni.
+
+Licența acoperă codul, nu și numele sau sigla GETA. Versiunile modificate și redistribuite trebuie să folosească alt nume și să arate clar că sunt modificate.
 
 Programul este oferit fără nicio garanție. Componentele terțe (generatorul de coduri QR, fontul Archivo, iconițele Lucide) au licențele lor, în [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

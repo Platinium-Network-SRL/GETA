@@ -1,7 +1,7 @@
-Componente terțe incluse în Registratură
+Componente terțe incluse în GETA
 ========================================
 
-Codul Registratură este licențiat sub GNU AGPL-3.0 (vezi LICENSE).
+Codul GETA este licențiat sub GNU AGPL-3.0 (vezi LICENSE).
 Următoarele componente au licențele și autorii lor proprii.
 
 
