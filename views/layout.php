@@ -25,7 +25,7 @@ $item = function (array $n) use ($path) {
   <a class="brand" href="<?= url('/') ?>"><?php if ($logo = logo_url()): ?><img class="brand-logo" src="<?= e($logo) ?>" alt=""><?php else: ?><span class="brand-mark">Nr.</span><?php endif ?><span class="brand-name"><b>Registratură</b><small><?= e(setting('company_name')) ?></small></span></a>
   <nav aria-label="Meniu principal"><?php array_map($item, $nav); ?>
   <?php if (array_filter(array_column($adm, 3))): ?><p class="nav-h">Administrare</p><?php array_map($item, $adm); endif ?></nav>
-  <?php $b = app_build(); ?><p class="side-ver"><?php if (Auth::can('settings.manage')): ?><a href="<?= url('/admin/setari') ?>#despre" title="Despre aplicație">v<?= e(app_version()) ?></a><?php else: ?><span title="<?= $b ? e("build {$b['commit']} din " . d($b['date'])) : '' ?>">v<?= e(app_version()) ?></span><?php endif ?> · <a href="<?= e(source_url()) ?>" target="_blank" rel="noopener">Cod sursă</a></p>
+  <?php $b = app_build(); ?><p class="side-ver"><?php if (Auth::can('settings.manage')): ?><a href="<?= url('/admin/setari') ?>#despre" title="Despre aplicație"><?= e(version_label()) ?></a><?php else: ?><span title="<?= $b ? e("build {$b['commit']} din " . d($b['date'])) : '' ?>"><?= e(version_label()) ?></span><?php endif ?> · <a href="<?= e(source_url()) ?>" target="_blank" rel="noopener">Cod sursă</a></p>
 </aside>
 <header class="top">
   <button class="btn icon-only menu-btn" type="button" data-toggle="meniu" aria-expanded="false" aria-label="Meniu"><?= icon('menu') ?></button>

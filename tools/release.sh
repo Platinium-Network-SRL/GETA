@@ -1,45 +1,36 @@
 #!/bin/bash
-# Publică o versiune nouă: actualizează src/VERSION și CHANGELOG.md, creează tag-ul și Release-ul pe GitHub.
-#   tools/release.sh patch | minor | major     1.2.3 → 1.2.4 | 1.3.0 | 2.0.0
-#   tools/release.sh 1.0.0                      versiune exactă (ex. prima versiune)
-#   -y                                          fără întrebarea de confirmare
-# patch = corecturi; minor = funcții noi; major = schimbări care cer atenție la actualizare (ex. modificări în sql/).
+# Publică o versiune nouă, de forma AAAA.LL.ZZ.NN (data de azi + numărul de ordine al zilei: 01, 02, ...).
+#   tools/release.sh        arată modificările și întreabă o dată înainte de publicare
+#   tools/release.sh -y     fără întrebare
+# Actualizează src/VERSION și CHANGELOG.md, creează tag-ul vAAAA.LL.ZZ.NN și Release-ul pe GitHub.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 die() { echo "Oprit: $*" >&2; exit 1; }
-KIND=""; YES=0
-for a in "$@"; do case "$a" in -y|--yes) YES=1;; patch|minor|major) KIND=$a;; [0-9]*.[0-9]*.[0-9]*) KIND=$a;; *) die "argument necunoscut: $a";; esac; done
-[ -n "$KIND" ] || { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+YES=0
+for a in "$@"; do case "$a" in -y|--yes) YES=1;; -h|--help) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; *) die "argument necunoscut: $a";; esac; done
 
 [ "$(git branch --show-current)" = main ] || die "lucrează pe ramura main."
 [ -z "$(git status --porcelain)" ] || die "ai modificări nesalvate în Git. Fă commit sau renunță la ele."
 git fetch -q --tags origin
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "main nu e sincronizat cu GitHub. Rulează git pull și git push."
 
-CUR=$(tr -d '[:space:]' < src/VERSION)
-IFS=. read -r MA MI PA <<<"$CUR"
-case "$KIND" in
-  major) NEW="$((MA + 1)).0.0" ;;
-  minor) NEW="$MA.$((MI + 1)).0" ;;
-  patch) NEW="$MA.$MI.$((PA + 1))" ;;
-  *) NEW=$KIND ;;
-esac
-[[ $NEW =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "versiune invalidă: $NEW"
-git rev-parse -q --verify "refs/tags/v$NEW" >/dev/null && die "versiunea $NEW există deja."
+TODAY=$(date +%Y.%m.%d)
+N=$(git tag -l "v$TODAY.*" | sed -E 's/.*\.([0-9]+)$/\1/' | sort -n | tail -1)
+N=$((10#${N:-0} + 1))
+[ $N -le 99 ] || die "s-au publicat deja 99 de versiuni azi."
+NEW=$(printf '%s.%02d' "$TODAY" $N)
 
-LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
-NOTES=$(git log --no-merges --format='- %s' ${LAST:+"$LAST"..}HEAD | grep -v -E '^- Versiunea [0-9]+\.[0-9]+\.[0-9]+$' || true)
+LAST=$(git tag -l 'v[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9].[0-9][0-9]' --sort=-creatordate | head -1)
+NOTES=$(git log --no-merges --format='- %s' ${LAST:+"$LAST"..}HEAD | grep -v -E '^- Versiunea [0-9.]+$' || true)
 [ -n "$NOTES" ] || die "nimic nou de la ${LAST:-început}."
-SQL=$( [ -n "$LAST" ] && git diff --quiet "$LAST" HEAD -- sql/ || echo "da")
 
-echo "Versiunea: ${LAST:-(niciuna)} → v$NEW"
-[ "$SQL" = da ] && [ -n "$LAST" ] && echo "ATENȚIE: sql/ s-a schimbat; pe servere migrarea se aplică manual înainte de publicare."
+echo "Versiune nouă: v$NEW${LAST:+ (anterioara: $LAST)}"
+if [ -n "$LAST" ] && ! git diff --quiet "$LAST" HEAD -- sql/; then echo "ATENȚIE: sql/ s-a schimbat; pe servere migrarea se aplică manual."; fi
 echo; echo "$NOTES"; echo
 if [ $YES = 0 ]; then read -r -p "Public versiunea $NEW? [d/N] " r; [[ $r =~ ^[dDyY] ]] || die "anulat."; fi
 
-DATE=$(date +%Y-%m-%d)
 echo "$NEW" > src/VERSION
-{ echo "# Istoricul versiunilor"; echo; echo "## $NEW ($DATE)"; echo; echo "$NOTES"; echo
+{ echo "# Istoricul versiunilor"; echo; echo "## $NEW"; echo; echo "$NOTES"; echo
   [ -f CHANGELOG.md ] && tail -n +3 CHANGELOG.md; } > CHANGELOG.md.new
 mv CHANGELOG.md.new CHANGELOG.md
 git add src/VERSION CHANGELOG.md

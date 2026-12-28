@@ -64,8 +64,10 @@ function asset(string $f): string { return url("/assets/$f", ['v' => (string) @f
 /** Codul sursă (AGPL): utilizatorii trebuie să-l poată obține. Se poate schimba din config, cu 'source_url'. */
 const SOURCE_URL = 'https://github.com/Platinium-Network-SRL/registratura';
 function source_url(): string { return (string) (cfg('source_url') ?: SOURCE_URL); }
-/** Versiunea (src/VERSION) și, pe server, commit-ul instalat (src/BUILD: „hash dată”, scris la publicare). */
-function app_version(): string { static $v = null; return $v ??= trim((string) @file_get_contents(__DIR__ . '/VERSION')) ?: '0.0.0'; }
+/** Versiunea, de forma AAAA.LL.ZZ.NN (src/VERSION, scrisă de tools/release.sh; goală până la prima publicare)
+ *  și, pe server, commit-ul instalat (src/BUILD: „hash dată”, scris la publicare). */
+function app_version(): string { static $v = null; return $v ??= trim((string) @file_get_contents(__DIR__ . '/VERSION')); }
+function version_label(): string { return app_version() === '' ? 'versiune nepublicată' : 'v' . app_version(); }
 function app_build(): ?array
 {
     static $b = false;
