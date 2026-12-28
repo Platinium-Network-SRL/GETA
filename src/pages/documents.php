@@ -111,6 +111,7 @@ function page_doc_view(string $id): void
         'users' => Docs::canAssign($d) ? Db::all('SELECT u.id, u.full_name, u.department_id, dep.name dep FROM users u LEFT JOIN departments dep ON dep.id=u.department_id WHERE u.active=1 ORDER BY u.full_name') : [],
         'deps' => Docs::canAssign($d) ? Db::pairs('SELECT id, name FROM departments WHERE active=1 ORDER BY name') : [],
         'closed' => Docs::yearClosed($d),
+        'contracts' => (function () use ($id) { [$w, $a] = Contracts::visible(); return Db::all("SELECT c.id, c.number, c.partner_name, cd.kind FROM contract_documents cd JOIN contracts c ON c.id=cd.contract_id WHERE cd.document_id=? AND $w ORDER BY c.id", [$id, ...$a]); })(),
     ]);
 }
 

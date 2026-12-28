@@ -31,7 +31,7 @@ final class Notify
         foreach ($rows as $r) $by[$r['user_id']][] = $r;
         foreach ($by as $list) {
             $body = "Bună, {$list[0]['full_name']},\n\n";
-            foreach ($list as $r) $body .= "- {$r['message']}\n  " . full_url("/documente/{$r['document_id']}") . "\n\n";
+            foreach ($list as $r) $body .= "- {$r['message']}\n  " . full_url($r['contract_id'] ? "/contracte/{$r['contract_id']}" : "/documente/{$r['document_id']}") . "\n\n";
             $body .= setting('company_name') . ', registratură. Poți opri aceste mesaje din profilul tău.';
             try { Mailer::send($list[0]['email'], count($list) === 1 ? mb_strimwidth($list[0]['message'], 0, 120, '…') : 'Registratură: ' . nr(count($list), 'notificare nouă', 'notificări noi'), $body); }
             catch (RuntimeException $e) {

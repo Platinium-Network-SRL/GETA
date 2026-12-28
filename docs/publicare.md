@@ -58,10 +58,12 @@ systemctl daemon-reload && systemctl enable --now registratura-deploy.timer
 journalctl -u registratura-deploy -n 20     # ce s-a întâmplat
 systemctl start registratura-deploy         # verifică acum, fără să aștepți timer-ul
 registratura-deploy --retry                 # reîncearcă o versiune care a eșuat
+registratura-deploy --migrate               # backup, aplică migrările din sql/migrations, apoi instalează
 registratura-deploy --schema-ok             # după aplicarea manuală a modificărilor din sql/
 ```
 
-- Dacă `sql/` s-a schimbat, actualizarea se oprește până aplici manual migrarea în baza de date, apoi rulezi `--schema-ok`.
+- Dacă versiunea nouă aduce migrări (fișiere noi în `sql/migrations`), actualizarea automată se oprește și scrie în jurnal ce ai de făcut. Rulezi `registratura-deploy --migrate`: face backup, aplică migrările și instalează versiunea. Migrările pot fi rulate de mai multe ori fără efecte nedorite.
+- Pentru alte schimbări în `sql/`, aplici manual modificarea în baza de date, apoi rulezi `--schema-ok`.
 - Pachetele noi de sistem (de exemplu o extensie PHP cerută de o versiune nouă) nu se instalează automat; notele versiunii le menționează.
 - Versiunea instalată și commit-ul ei apar în aplicație, la **Setări › Despre aplicație**.
 - Scriptul de instalare automată nu se actualizează singur: după ce îl modifici în depozit, copiază-l din nou în `/usr/local/sbin/`.

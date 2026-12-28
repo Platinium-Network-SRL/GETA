@@ -5,5 +5,6 @@
 </div><?php endif ?>
 <section><div class="sec-h"><h2>De rezolvat</h2><?php if ($myTotal > count($mine)): ?><a href="<?= url('/documente', ['user' => Auth::id(), 'status' => 'deschise', 'sort' => 'termen']) ?>">Vezi toate (<?= $myTotal ?>)</a><?php endif ?></div>
 <?= $mine ? partial('_docs_table', ['rows' => $mine]) : '<p class="empty-row">Nu ai documente de rezolvat.</p>' ?></section>
+<?php if ($soonContracts): ?><section><div class="sec-h"><h2>Contracte care cer atenție</h2><a href="<?= url('/contracte', ['stare' => 'curand']) ?>">Toate</a></div><div class="table-wrap"><table class="docs"><tbody><?php foreach ($soonContracts as $c): [$st, $stText] = Contracts::state($c); ?><tr><td><a href="<?= url("/contracte/{$c['id']}") ?>"><b><?= e($c['partner_name']) ?></b></a><small><?= e(mb_strimwidth($c['subject'], 0, 120, '…')) ?></small></td><td><span class="ct ct-<?= $st ?>"><?= e($stText) ?></span></td><td><?= e($c['responsible_name'] ?? '') ?></td></tr><?php endforeach ?></tbody></table></div></section><?php endif ?>
 <section><div class="sec-h"><h2>Înregistrate recent</h2><a href="<?= url('/documente') ?>">Toate documentele</a></div>
 <?= $recent ? partial('_docs_table', ['rows' => $recent]) : '<p class="empty-row">Registrul este gol. Folosește butonul „Înregistrează” pentru primul document.</p>' ?></section>

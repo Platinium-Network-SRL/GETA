@@ -172,3 +172,9 @@ tbody tr:hover{background:#f8f9fb}.off{opacity:.62}
 .docs thead{display:none}.docs,.docs tbody{display:block}.docs tr{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:12px;border-bottom:1px solid var(--line)}.docs td{border:0;padding:0}.docs .c-doc{grid-column:1/-1;min-width:0;order:3}.docs .c-who{order:4}.docs .c-due{order:5;text-align:right}.docs .c-st{order:2}.docs .c-no{order:1}.docs .c-due:not(:has(span)){visibility:hidden}.notifs li{display:block}.doc-form>.form-act{position:static}}
 @media(prefers-reduced-motion:no-preference){.side{transition:transform .18s}}
 .note.block{display:block;line-height:1.6}.ldap-map{display:grid;gap:8px;margin:6px 0}
+.ct{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:4px;white-space:nowrap;background:var(--ok-bg);color:var(--ok)}.ct-curand{background:var(--warn-bg);color:var(--warn)}.ct-expirat,.ct-reziliat{background:var(--bad-bg);color:var(--bad)}.ct-incetat{background:var(--int-bg);color:var(--int)}
+.doc-t .lead{font-size:16px;color:var(--text);margin:2px 0 8px}.doc-t p span+span{margin-left:10px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:4px;background:var(--ink-bg);color:var(--ink-d);white-space:nowrap}
+.clist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.clist li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}.clist form.inline{margin-left:auto}
+.bottom{display:flex;align-items:flex-end}.props.compact>div{grid-template-columns:1fr;gap:0}
+td small{display:block;color:var(--mut)}

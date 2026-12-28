@@ -11,11 +11,11 @@ final class Text
     public static function indexPending(int $limit = 20): int
     {
         $n = 0;
-        foreach (Db::all("SELECT id, stored_path, original_name FROM attachments WHERE index_status='pending' AND deleted_at IS NULL ORDER BY id LIMIT $limit") as $a) {
+        foreach (['attachments', 'contract_files'] as $table) foreach (Db::all("SELECT id, stored_path, original_name FROM $table WHERE index_status='pending' AND deleted_at IS NULL ORDER BY id LIMIT $limit") as $a) {
             try { $raw = self::extract(cfg('storage') . '/files/' . $a['stored_path'], strtolower(pathinfo($a['original_name'], PATHINFO_EXTENSION))); $st = trim($raw) === '' ? 'empty' : 'ok'; }
             catch (Throwable $e) { error_log("Indexare atașament {$a['id']}: " . $e->getMessage()); $raw = ''; $st = 'error'; }
             $raw = trim(preg_replace('/\s+/u', ' ', mb_strcut(mb_scrub($raw, 'UTF-8'), 0, self::MAX, 'UTF-8')) ?? '');
-            Db::update('attachments', ['content_raw' => $raw, 'content_text' => ' ' . fold($a['original_name'] . ' ' . $raw) . ' ', 'index_status' => $st], 'id=? AND deleted_at IS NULL', [$a['id']]);
+            Db::update($table, ['content_raw' => $raw, 'content_text' => ' ' . fold($a['original_name'] . ' ' . $raw) . ' ', 'index_status' => $st], 'id=? AND deleted_at IS NULL', [$a['id']]);
             $n++;
         }
         return $n;

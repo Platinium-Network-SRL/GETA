@@ -14,6 +14,7 @@ try {
             $beat(); $end = time() + 240;
             while (time() < $end && Text::indexPending(5)) $beat();
             Notify::dueReminders();
+            Contracts::reminders();
             try { Notify::sendMails(); } catch (Throwable $e) { error_log('E-mail: ' . $e->getMessage()); }
             Db::q('DELETE FROM login_attempts WHERE at<?', [date('Y-m-d H:i:s', time() - 86400)]);
             break;

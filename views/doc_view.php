@@ -57,23 +57,10 @@ $replyDir = $d['direction'] === 'OUT' ? 'IN' : 'OUT';
     <label>Termen<input type="date" name="due_date" value="<?= e($d['due_date']) ?>"></label>
     <details class="sub"><summary>Pentru informare</summary><div class="checks"><?php foreach ($users as $x): ?><label class="check"><input type="checkbox" name="viewers[]" value="<?= $x['id'] ?>"><?= e($x['full_name']) ?></label><?php endforeach ?></div></details>
     <button class="btn primary">Repartizează</button></form></details><?php endif ?></section>
+  <?php if ($contracts): ?><section class="card stack"><h2>Contracte</h2><ul class="clist"><?php foreach ($contracts as $k): ?><li><span class="tag"><?= e(Contracts::KINDS[$k['kind']] ?? $k['kind']) ?></span> <a href="<?= url("/contracte/{$k['id']}") ?>"><?= e($k['partner_name']) ?></a><?= $k['number'] !== '' ? ' · nr. ' . e($k['number']) : '' ?></li><?php endforeach ?></ul></section><?php endif ?>
   <section class="card stack"><h2>Documente legate</h2>
   <?php foreach ($related as $r): $from = (int) $r['link_from'] === $id; ?><div class="rel"><span class="dir dir-<?= $r['direction'] ?>"><?= icon(strtolower($r['direction'])) ?></span><div><small><?= $r['kind'] === 'raspuns' ? ($from ? 'Răspunde la' : 'Răspuns') : 'Conex' ?></small><a href="<?= url("/documente/{$r['id']}") ?>"><b><?= e(doc_no($r)) ?></b> <?= e($r['subject']) ?></a></div><?php if ($work): ?><form method="post" action="<?= url("/documente/$id/legatura/sterge") ?>"><?= csrf_field() ?><input type="hidden" name="other" value="<?= $r['id'] ?>"><button class="btn icon-only ghost" aria-label="Șterge legătura cu <?= e(doc_no($r)) ?>"><?= icon('x') ?></button></form><?php endif ?></div><?php endforeach ?>
   <?php if (!$related): ?><p class="muted">Niciun document legat.</p><?php endif ?><?php if ($hidden > 0): ?><p class="muted small">Mai există <?= nr($hidden, 'document legat', 'documente legate') ?> la care nu ai acces.</p><?php endif ?>
   <?php if ($work): ?><details><summary>Leagă de alt document</summary><form method="post" action="<?= url("/documente/$id/legatura") ?>" class="stack"><?= csrf_field() ?><label>Număr<input name="ref" required placeholder="125/<?= date('Y') ?>"></label><label>Relație<select name="kind"><option value="conex">Document conex</option><option value="raspuns">Acest document răspunde la el</option></select></label><button class="btn">Leagă</button></form></details><?php endif ?></section>
 </aside></div>
-<?php if ($live): ?><dialog class="viewer" id="viewer" aria-labelledby="viewer-t">
-<header class="viewer-bar">
-  <div class="viewer-nav"><button type="button" class="btn icon-only" data-v="prev" aria-label="Fișierul anterior (←)" title="Anterior (←)"><?= icon('prev') ?></button><span class="viewer-count" data-v-count></span><button type="button" class="btn icon-only" data-v="next" aria-label="Fișierul următor (→)" title="Următor (→)"><?= icon('next') ?></button></div>
-  <h2 id="viewer-t" data-v-title></h2>
-  <div class="viewer-tools">
-    <label class="viewer-find" data-v-findbox hidden><?= icon('search') ?><input type="search" data-v-find placeholder="Caută în conținut" aria-label="Caută în conținut"><small data-v-hits aria-live="polite"></small></label>
-    <span class="viewer-zoom" data-v-imgtools hidden><button type="button" class="btn icon-only" data-v="zout" aria-label="Micșorează (−)" title="Micșorează (−)"><?= icon('zout') ?></button><button type="button" class="btn viewer-pct" data-v="fit" title="Potrivește în fereastră (0)" data-v-pct>100%</button><button type="button" class="btn icon-only" data-v="zin" aria-label="Mărește (+)" title="Mărește (+)"><?= icon('zin') ?></button><button type="button" class="btn icon-only" data-v="rot" aria-label="Rotește (R)" title="Rotește (R)"><?= icon('rot') ?></button></span>
-    <button type="button" class="btn" data-v="text" aria-pressed="false" title="Textul extras din fișier, inclusiv prin OCR (T)" hidden><?= icon('text') ?><span>Text</span></button>
-    <a class="btn icon-only" data-v-ext target="_blank" rel="noopener" aria-label="Deschide într-o filă nouă" title="Filă nouă"><?= icon('ext') ?></a>
-    <a class="btn icon-only" data-v-dl aria-label="Descarcă" title="Descarcă"><?= icon('down') ?></a>
-    <button type="button" class="btn icon-only" data-v="close" aria-label="Închide (Esc)" title="Închide (Esc)"><?= icon('x') ?></button>
-  </div>
-</header>
-<div class="viewer-body" data-v-body></div>
-</dialog><?php endif ?>
+<?php if ($live) echo partial('_viewer') ?>

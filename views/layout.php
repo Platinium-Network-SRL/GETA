@@ -2,7 +2,7 @@
 $u = Auth::user(); $path = '/' . ltrim(substr((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), strlen(base_path())), '/');
 $unread = (int) Db::val('SELECT COUNT(*) FROM notifications WHERE user_id=? AND read_at IS NULL', [$u['id']]);
 $create = array_filter(['IN' => Auth::can('doc.create_in'), 'OUT' => Auth::can('doc.create_out'), 'INT' => Auth::can('doc.create_int')]);
-$nav = [['/', 'home', 'Astăzi', true], ['/documente', 'docs', 'Documente', true], ['/corespondenti', 'corr', 'Corespondenți', Auth::can('nomen.manage')], ['/rapoarte', 'report', 'Rapoarte', Auth::can('report.view')]];
+$nav = [['/', 'home', 'Astăzi', true], ['/documente', 'docs', 'Documente', true], ['/contracte', 'contract', 'Contracte', Contracts::anyAccess()], ['/corespondenti', 'corr', 'Corespondenți', Auth::can('nomen.manage')], ['/rapoarte', 'report', 'Rapoarte', Auth::can('report.view')]];
 $adm = [['/admin/utilizatori', 'users', 'Utilizatori', Auth::can('user.manage')], ['/admin/roluri', 'role', 'Roluri și drepturi', Auth::can('user.manage')], ['/admin/departamente', 'dep', 'Departamente', Auth::can('user.manage')],
     ['/admin/registre', 'reg', 'Registre', Auth::can('settings.manage')], ['/admin/tipuri', 'type', 'Tipuri de documente', Auth::can('settings.manage')], ['/admin/setari', 'set', 'Setări', Auth::can('settings.manage')], ['/admin/audit', 'audit', 'Jurnal de audit', Auth::can('audit.view')]];
 $item = function (array $n) use ($path) {

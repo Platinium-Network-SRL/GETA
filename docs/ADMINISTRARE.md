@@ -62,9 +62,18 @@ P=$(php -r '$c=require "/opt/registratura/config/config.php"; echo $c["db"]["pas
 mariadb -e "ALTER USER registratura@localhost IDENTIFIED BY '$P'"
 ```
 
+## Contracte
+
+Fiecare contract are un dosar: datele lui (partener, numere, obiect, termene, valoare, facturare, garanții), câmpurile adăugate de administrator în **Contracte › Câmpuri**, fișierele proprii (contractul scanat, acte adiționale, anexe, garanții) și documentele din registratură legate de el (facturi, corespondență, acte adiționale înregistrate).
+
+- **Acces**: „Vede toate contractele” și „Adaugă și modifică contracte”, din **Roluri și drepturi**. Fără aceste drepturi, fiecare vede doar contractele la care este responsabil. Documentele din registratură legate de un contract rămân vizibile doar celor care au acces la ele.
+- **Avertizări**: responsabilul primește notificare (și e-mail, dacă este configurat) cu numărul de zile ales la contract înainte de expirare; la contractele cu prelungire automată, înainte de termenul de denunțare. Valoarea propusă la contractele noi se schimbă din **Setări** (implicit 30 de zile).
+- **Prelungire automată**: după data expirării, contractul se prelungește singur cu perioada aleasă, iar schimbarea apare în istoric.
+- Contractele încetate sau reziliate rămân în evidență, dar nu mai primesc avertizări.
+
 ## Actualizare
 
-Manual: preia versiunea nouă (`git fetch --tags && git checkout vAAAA.LL.ZZ.NN`) și rulează din nou `install.sh --domain ...`. Datele, `config.php` și configurația nginx se păstrează.
+Manual: preia versiunea nouă (`git fetch --tags && git checkout vAAAA.LL.ZZ.NN`) și rulează din nou `install.sh --domain ...`. Datele, `config.php` și configurația nginx se păstrează, iar migrările din `sql/migrations` se aplică automat.
 
 Automat, la fiecare versiune publicată: `docs/publicare.md`.
 

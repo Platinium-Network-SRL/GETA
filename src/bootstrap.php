@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/helpers.php';
-foreach (['Db', 'Audit', 'Totp', 'Auth', 'Ldap', 'Search', 'Docs', 'Files', 'Text', 'Preview', 'Notify', 'Mailer', 'Xlsx'] as $c) require __DIR__ . "/$c.php";
+foreach (['Db', 'Audit', 'Totp', 'Auth', 'Ldap', 'Search', 'Docs', 'Contracts', 'Files', 'Text', 'Preview', 'Notify', 'Mailer', 'Xlsx'] as $c) require __DIR__ . "/$c.php";
 
 date_default_timezone_set((string) (cfg('timezone') ?: 'Europe/Bucharest'));
 mb_internal_encoding('UTF-8');

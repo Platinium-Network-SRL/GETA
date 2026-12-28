@@ -21,6 +21,10 @@ const PERMISSIONS = [
         'doc.cancel' => 'Anulează înregistrări',
         'doc.purge' => 'Elimină definitiv fișiere după expirarea termenului de păstrare',
     ],
+    'Contracte' => [
+        'contract.view' => 'Vede toate contractele (fără drept, fiecare vede doar contractele în grija lui)',
+        'contract.manage' => 'Adaugă și modifică contracte, fișierele și documentele lor',
+    ],
     'Rapoarte' => [
         'report.view' => 'Vede rapoarte și tipărește registrul',
         'report.export' => 'Exportă în Excel',

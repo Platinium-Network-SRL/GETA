@@ -109,7 +109,13 @@ function page_dashboard(): void
     $unassigned = Auth::can('doc.assign') ? (int) Db::val("SELECT COUNT(*) FROM documents d WHERE d.status='inregistrat' AND d.direction='IN' AND $w", $a) : null;
     $late = (int) Db::val("SELECT COUNT(*) FROM documents d WHERE d.due_date<? AND $open AND $w", [$today, ...$a]);
     $recent = Db::all(Docs::SELECT . " WHERE $w ORDER BY d.reg_date DESC, d.id DESC LIMIT 8", $a);
-    render('dashboard', compact('counts', 'mine', 'myTotal', 'unassigned', 'late', 'recent') + ['title' => 'Astăzi']);
+    [$cw, $ca] = Contracts::visible();
+    // ale mele, ca responsabil, sau toate, pentru cine le administrează
+    $mineC = Contracts::canManage() ? '' : ' AND (c.responsible_id=? OR (c.responsible_id IS NULL AND c.created_by=?))';
+    $soonContracts = Db::all(Contracts::SELECT . " WHERE $cw$mineC AND c.status='activ' AND c.end_date IS NOT NULL AND c.end_date>=DATE_SUB(?, INTERVAL 30 DAY)
+        AND COALESCE(IF(c.auto_renew=1 AND c.notice_days IS NOT NULL, DATE_SUB(c.end_date, INTERVAL c.notice_days DAY), NULL), c.end_date)<=DATE_ADD(?, INTERVAL c.alert_days DAY)
+        AND NOT (c.auto_renew=1 AND c.end_date<?) ORDER BY c.end_date LIMIT 8", [...$ca, ...($mineC ? [$id, $id] : []), $today, $today, $today]);
+    render('dashboard', compact('counts', 'mine', 'myTotal', 'unassigned', 'late', 'recent', 'soonContracts') + ['title' => 'Astăzi']);
 }
 
 function page_notif_page(): void
@@ -120,6 +126,6 @@ function page_notif_open(string $id): void
 {
     $n = Db::one('SELECT * FROM notifications WHERE id=? AND user_id=?', [(int) $id, Auth::id()]) ?? throw new HttpError('Notificarea nu există.', 404);
     Db::q('UPDATE notifications SET read_at=COALESCE(read_at,?) WHERE id=?', [now(), $n['id']]);
-    redirect("/documente/{$n['document_id']}");
+    redirect($n['contract_id'] ? "/contracte/{$n['contract_id']}" : "/documente/{$n['document_id']}");
 }
 function page_notif_read(): void { Db::q('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL', [now(), Auth::id()]); redirect('/notificari'); }

@@ -6,7 +6,7 @@ function like(string $s): string { return '%' . addcslashes($s, '%_\\') . '%'; }
 
 function page_corr_api(): void
 {
-    if (!Auth::can('doc.create_in') && !Auth::can('doc.create_out') && !Auth::can('doc.create_int') && !Auth::can('doc.edit')) throw new HttpError('Interzis', 403);
+    if (!Auth::can('doc.create_in') && !Auth::can('doc.create_out') && !Auth::can('doc.create_int') && !Auth::can('doc.edit') && !Auth::can('contract.manage')) throw new HttpError('Interzis', 403);
     $q = mb_substr(in('q'), 0, 100);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(mb_strlen($q) < 2 ? [] : Db::all('SELECT id, name, tax_id FROM correspondents WHERE active=1 AND (name LIKE ? OR tax_id LIKE ?) ORDER BY name LIKE ? DESC, name LIMIT 10', [like($q), like($q), addcslashes($q, '%_\\') . '%']), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
@@ -259,7 +259,7 @@ function page_settings_page(): void { $test = $_SESSION['ldap_test'] ?? null; un
 function page_settings_save(): void
 {
     $new = ['company_name' => in_text('company_name', 150, 'Denumirea companiei', true), 'company_details' => in_text('company_details', 300, 'Date de identificare'), 'require_2fa' => in('require_2fa') === '1' ? '1' : '0',
-        'log_all_views' => in('log_all_views') === '1' ? '1' : '0', 'due_warning_days' => (string) min(60, in_id('due_warning_days') ?? 0), 'session_minutes' => (string) min(720, max(5, in_id('session_minutes') ?? 60)), 'remember_days' => (string) min(Auth::REMEMBER_MAX_DAYS, in_id('remember_days') ?? 0)];
+        'log_all_views' => in('log_all_views') === '1' ? '1' : '0', 'due_warning_days' => (string) min(60, in_id('due_warning_days') ?? 0), 'session_minutes' => (string) min(720, max(5, in_id('session_minutes') ?? 60)), 'remember_days' => (string) min(Auth::REMEMBER_MAX_DAYS, in_id('remember_days') ?? 0), 'contract_alert_days' => (string) min(365, max(1, in_id('contract_alert_days') ?? 30))];
     // logo-ul se validează primul: un fișier respins nu lasă setările salvate pe jumătate
     $logo = Files::uploaded('logo');
     if (count($logo) > 1) throw new UserError('Încarcă un singur fișier pentru logo.');

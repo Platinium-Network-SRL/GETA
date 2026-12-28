@@ -1,6 +1,6 @@
 # Registratură
 
-Aplicație web de registratură pentru evidența documentelor de intrare, de ieșire și interne.
+Aplicație web de registratură pentru evidența documentelor de intrare, de ieșire și interne, cu evidența contractelor (termene, avertizări, dosar cu fișiere și documente).
 
 Cerințe: PHP 8.1+, MariaDB 10.6+, nginx
 Dependențe externe: niciuna (fără framework, fără Composer, toate resursele sunt servite local).
@@ -32,6 +32,7 @@ Reverse proxy-ul trebuie să trimită `Host` și `X-Forwarded-For`.
 2. **Registre › Modifică › Continuă numerotarea existentă**, dacă treci de pe hârtie în cursul anului.
 3. **Departamente**, apoi **Utilizatori**. Fiecare cont primește o parolă temporară, afișată o singură dată.
 4. **Tipuri de documente**: verifică termenele de rezolvare și de păstrare. Cele inițiale sunt orientative; pune-le în acord cu nomenclatorul arhivistic al companiei.
+5. **Contracte › Câmpuri**, dacă vrei să urmărești la contracte și alte informații decât cele standard. Drepturile „Contracte” se dau din **Roluri și drepturi**.
 
 Administrare, backup, restaurare, e-mail, antivirus: `docs/ADMINISTRARE.md`. Autentificarea prin Active Directory se configurează din **Setări**.
 

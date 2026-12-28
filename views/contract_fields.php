@@ -1,0 +1,10 @@
+<header class="page-h"><div><h1>Câmpuri pentru contracte</h1><p>Informații suplimentare pe care le completezi la fiecare contract, pe lângă cele standard. Apar în formular, în dosar și în exportul Excel.</p></div><a class="btn" href="<?= url('/contracte') ?>">Înapoi la contracte</a></header><div class="narrow stack">
+<?php $form = function (?array $f) { ?><form method="post" action="<?= url('/contracte/campuri') ?>" class="stack"><?= csrf_field() ?><?php if ($f): ?><input type="hidden" name="id" value="<?= $f['id'] ?>"><?php endif ?>
+<div class="grid3"><label class="req">Denumire<input name="label" required maxlength="80" value="<?= e($f['label'] ?? '') ?>" placeholder="ex. Cod CPV"></label><label>Tip<select name="kind" data-field-kind><?= options(Contracts::FIELD_KINDS, $f['kind'] ?? 'text') ?></select></label><label>Ordine<input type="number" name="sort" min="-999" max="999" value="<?= e($f['sort'] ?? '0') ?>"></label></div>
+<label>Variante (doar pentru „Listă de variante”, câte una pe rând)<textarea name="options" rows="3"><?= e($f['options'] ?? '') ?></textarea></label>
+<label class="check"><input type="checkbox" name="required" value="1"<?= !empty($f['required']) ? ' checked' : '' ?>>Obligatoriu</label>
+<?php if ($f): ?><label class="check"><input type="checkbox" name="active" value="1"<?= $f['active'] ? ' checked' : '' ?>>Activ (dezactivat: nu mai apare în formular, dar valorile completate se păstrează)</label><?php endif ?>
+<div><button class="btn primary"><?= $f ? 'Salvează' : 'Adaugă câmpul' ?></button></div></form><?php }; ?>
+<section class="card stack"><h2>Câmp nou</h2><?php $form(null) ?></section>
+<?php if ($fields): ?><ul class="edit-list card"><?php foreach ($fields as $f): ?><li class="<?= $f['active'] ? '' : 'off' ?>"><details><summary><b><?= e($f['label']) ?></b><small><?= e(Contracts::FIELD_KINDS[$f['kind']]) ?><?= $f['required'] ? ' · obligatoriu' : '' ?><?= $f['active'] ? '' : ' · inactiv' ?></small></summary><?php $form($f) ?></details></li><?php endforeach ?></ul><?php endif ?>
+</div>

@@ -2,12 +2,13 @@
 # Preia din Git ramura configurată (BRANCH) sau, cu BRANCH=@versiuni, ultima versiune publicată (tag v*),
 # și o instalează în /opt/registratura.
 #   registratura-deploy                  rulat de timer; nu face nimic dacă nu există commit nou
+#   registratura-deploy --migrate        aplică migrările din sql/migrations (după backup), apoi instalează
 #   registratura-deploy --schema-ok      continuă deși sql/ s-a schimbat (după aplicarea manuală a migrării)
 #   registratura-deploy --retry          reîncearcă un commit care a eșuat
 set -euo pipefail
 . "${DEPLOY_CONF:-/etc/registratura-deploy.conf}"
-SCHEMA_OK=0; RETRY=0
-for a in "$@"; do case "$a" in --schema-ok) SCHEMA_OK=1; RETRY=1;; --retry) RETRY=1;; *) echo "Opțiune necunoscută: $a"; exit 1;; esac; done
+SCHEMA_OK=0; RETRY=0; MIGRATE=0
+for a in "$@"; do case "$a" in --schema-ok) SCHEMA_OK=1; RETRY=1;; --migrate) MIGRATE=1; SCHEMA_OK=1; RETRY=1;; --retry) RETRY=1;; *) echo "Opțiune necunoscută: $a"; exit 1;; esac; done
 [ -n "$REPO" ] || { echo "Completează REPO în /etc/registratura-deploy.conf"; exit 1; }
 DIRS=(public src views sql bin docs)
 exec 9>"$STATE/lock"; flock -n 9 || exit 0
@@ -60,12 +61,25 @@ printf '%s %s\n' "${NEW:0:7}" "$("${G[@]}" log -1 --format=%cs "$NEW")" > "$STAG
 while IFS= read -r -d '' f; do php -l "$f" >/dev/null || { echo "Eroare de sintaxă: ${f#"$STAGE"/}"; exit 1; }; done < <(find "$STAGE" -name '*.php' -print0)
 bash -n "$STAGE/bin/backup.sh"
 if [ $SCHEMA_OK = 0 ] && ! diff -rq "$APP/sql" "$STAGE/sql" >/dev/null; then
-  echo "sql/ s-a schimbat. Aplică întâi migrarea în baza de date, apoi rulează: registratura-deploy --schema-ok"; exit 1
+  if [ -z "$(diff -rq -x migrations "$APP/sql" "$STAGE/sql")" ]; then
+    echo "Versiunea are migrări noi în sql/migrations. Rulează: registratura-deploy --migrate"
+  else
+    echo "sql/ s-a schimbat. Aplică întâi migrarea în baza de date, apoi rulează: registratura-deploy --schema-ok"
+  fi
+  exit 1
 fi
 chown -R root:root "$STAGE"; find "$STAGE" -mindepth 1 -type d -exec chmod 755 {} +; find "$STAGE" -type f -exec chmod 644 {} +
 chmod 755 "$STAGE"/bin/*; find "$STAGE" -type f -exec touch {} +
 
 "$APP/bin/backup.sh"
+
+if [ $MIGRATE = 1 ]; then
+  # ca root, prin socket: utilizatorul aplicației nu are drept de ALTER/CREATE
+  DB=$(php -r '$c = require $argv[1]; echo preg_match("/dbname=([^;]+)/", $c["db"]["dsn"], $m) ? $m[1] : "registratura";' "$APP/config/config.php")
+  for f in "$STAGE"/sql/migrations/*.sql; do
+    if [ -f "$f" ]; then mariadb "$DB" < "$f" || { echo "Migrarea ${f##*/} a eșuat. Baza de date este în backup-ul de mai sus."; exit 1; }; echo "Migrare aplicată: ${f##*/}"; fi
+  done
+fi
 
 rm -rf "$PREV"; mkdir -m 700 "$PREV"; SWAP=1
 for d in "${DIRS[@]}"; do mv "$APP/$d" "$PREV/$d"; mv "$STAGE/$d" "$APP/$d"; done
