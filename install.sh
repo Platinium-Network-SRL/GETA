@@ -25,6 +25,7 @@ svc mariadb start
 
 echo "== Cod în $APP"
 mkdir -p "$APP"
+APPLIED=$(ls "$APP/sql/migrations" 2>/dev/null || true)   # migrările versiunii instalate deja
 for d in public src views sql bin docs; do rm -rf "${APP:?}/$d"; cp -r "$SRC/$d" "$APP/"; done
 mkdir -p "$APP"/config "$APP"/storage/{files,sessions,logs}
 cp "$SRC/config/config.sample.php" "$APP/config/"
@@ -35,8 +36,10 @@ FRESH=0
 if [ -z "$(mariadb -N -e "SELECT 1 FROM information_schema.tables WHERE table_schema='$DB' AND table_name='audit_head'")" ]; then
   FRESH=1; mariadb "$DB" < "$SRC/sql/schema.sql"; mariadb "$DB" < "$SRC/sql/seed.sql"
 fi
-# migrările pot fi rulate de oricâte ori: aduc și o bază existentă la zi
-for f in "$SRC"/sql/migrations/*.sql; do if [ -f "$f" ]; then mariadb "$DB" < "$f"; fi; done
+# doar migrările noi: rerularea celor vechi ar reda drepturile retrase între timp
+for f in "$SRC"/sql/migrations/*.sql; do
+  if [ -f "$f" ] && { [ $FRESH = 1 ] || ! grep -qxF "${f##*/}" <<< "$APPLIED"; }; then mariadb "$DB" < "$f"; fi
+done
 if [ ! -f "$APP/config/config.php" ]; then
   [ $FRESH = 1 ] || { echo "Baza de date există, dar config.php lipsește. Restaurează config.php din backup (conține app_key)."; exit 1; }
   DBPASS=$(openssl rand -hex 24)

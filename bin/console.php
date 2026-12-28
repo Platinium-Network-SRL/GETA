@@ -4,6 +4,45 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit(1);
 require __DIR__ . '/../src/bootstrap.php';
 
+/** Accesul la documente, numerotarea, jurnalul și prelungirea contractelor, într-o tranzacție anulată la final. @return list<string> */
+function self_test(): array
+{
+    $f = []; $ok = function (bool $c, string $what) use (&$f) { if (!$c) $f[] = $what; };
+    foreach ([['2027-01-31', 1, '2027-02-28'], ['2026-12-31', 6, '2027-06-30'], ['2027-02-28', 1, '2027-03-31'], ['2026-01-15', 1, '2026-02-15'], ['2028-02-29', 12, '2029-02-28'], ['2027-04-30', 1, '2027-05-31']] as [$d, $m, $want]) {
+        $ok(Contracts::addMonths($d, $m) === $want, "prelungire: $d + $m luni dă " . Contracts::addMonths($d, $m) . ", nu $want");
+    }
+    // înaintea tranzacției: verificarea parcurge tot jurnalul și nu trebuie să țină blocat capătul lui
+    $audit = Audit::verify(); $ok($audit['ok'], 'jurnal: ' . $audit['message']);
+    $pdo = Db::pdo(); $pdo->beginTransaction();
+    try {
+        $t = 'autotest-' . bin2hex(random_bytes(3)); $n = 0;
+        $dep1 = Db::insert('departments', ['name' => "$t-1"]); $dep2 = Db::insert('departments', ['name' => "$t-2"]);
+        $user = function (array $perms, ?int $dep) use ($t, &$n): array {
+            $role = Db::insert('roles', ['name' => "$t-" . ++$n]);
+            foreach ($perms as $p) Db::insert('role_permissions', ['role_id' => $role, 'permission' => $p]);
+            $id = Db::insert('users', ['username' => "$t-$n", 'full_name' => "Test $n", 'password_hash' => '!', 'role_id' => $role, 'department_id' => $dep, 'active' => 0, 'created_at' => now()]);
+            return Db::one('SELECT * FROM users WHERE id=?', [$id]) + ['perms' => $perms];
+        };
+        $clerk = $user(['doc.create_in'], $dep1); $chief = $user(['doc.view_dept'], $dep1); $other = $user(['doc.view_dept'], $dep2);
+        $reg = Db::insert('registers', ['name' => $t]);
+        $row = fn(string $conf) => ['handled_date' => date('Y-m-d'), 'doc_type_id' => null, 'correspondent_id' => null, 'correspondent_name' => $t, 'ext_number' => '', 'ext_date' => null,
+            'subject' => $t, 'description' => '', 'keywords' => '', 'channel' => '', 'tracking_no' => '', 'pages' => null, 'annexes' => null, 'confidentiality' => $conf, 'due_date' => null, 'dossier' => '', 'location' => ''];
+        Auth::actAs($clerk);
+        $a = Docs::create('IN', $reg, $row('normal')); $b = Docs::create('IN', $reg, $row('confidential'));
+        Db::q('UPDATE documents SET department_id=? WHERE id IN (?,?)', [$dep1, $a, $b]);
+        $num = Db::pairs('SELECT id, number FROM documents WHERE id IN (?,?)', [$a, $b]);
+        $ok($num[$a] === 1 && $num[$b] === 2, 'numerotare: registrul nou trebuia să dea 1 și 2, a dat ' . implode(' și ', $num));
+        $ok(Docs::find($b, $clerk) !== null, 'acces: cel care înregistrează nu își vede documentul');
+        $ok(Docs::find($a, $chief) !== null, 'acces: șeful nu vede documentul obișnuit din departamentul lui');
+        $ok(Docs::find($b, $chief) === null, 'acces: șeful vede un document confidențial fără dreptul de confidențial');
+        $ok(Docs::find($a, $other) === null, 'acces: se vede documentul altui departament');
+        Db::update('registers', ['restricted' => 1], 'id=?', [$reg]);
+        $ok(Docs::find($a, $chief) === null, 'acces: se vede documentul dintr-un registru restricționat');
+    } catch (Throwable $e) { $f[] = 'eroare: ' . $e->getMessage(); }
+    finally { $pdo->rollBack(); Auth::actAs(null); }
+    return $f;
+}
+
 $cmd = $argv[1] ?? '';
 try {
     switch ($cmd) {
@@ -53,10 +92,12 @@ try {
         case 'reindex': // reface textul de căutare al atașamentelor
             echo Db::q("UPDATE attachments SET index_status='pending' WHERE deleted_at IS NULL")->rowCount() + Db::q("UPDATE contract_files SET index_status='pending' WHERE deleted_at IS NULL")->rowCount() . " fișiere puse la indexat; worker-ul le procesează.\n";
             break;
+        case 'self-test': // verifică regulile critice pe date temporare; totul se anulează la final
+            $fails = self_test(); echo $fails ? "EȘUAT:\n- " . implode("\n- ", $fails) . "\n" : "Autoverificare reușită.\n"; exit($fails ? 2 : 0);
         case 'test-mail':
             Mailer::send($argv[2] ?? '', 'Test registratură', "Mesaj de test trimis la " . now() . ".\nDiacritice: ăâîșț."); echo "Trimis.\n";
             break;
         default:
-            echo "Comenzi: worker | create-admin | reset-password | auth-local | verify-audit | verify-files | reindex | test-mail\n"; exit($cmd === '' ? 0 : 1);
+            echo "Comenzi: worker | create-admin | reset-password | auth-local | verify-audit | verify-files | reindex | self-test | test-mail\n"; exit($cmd === '' ? 0 : 1);
     }
 } catch (Throwable $e) { fwrite(STDERR, 'Eroare: ' . $e->getMessage() . "\n"); exit(1); }

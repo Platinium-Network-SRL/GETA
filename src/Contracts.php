@@ -36,6 +36,15 @@ final class Contracts
         return Db::one(self::SELECT . " WHERE c.id=? AND $w", [$id, ...$a]) ?? throw new HttpError('Contractul nu există sau nu ai acces la el.', 404);
     }
 
+    /** Adună luni fără să treacă în luna următoare (31.01 + 1 lună = 28.02); ultima zi a lunii rămâne ultima zi (28.02 + 1 lună = 31.03). */
+    public static function addMonths(string $date, int $months): string
+    {
+        $d = new DateTimeImmutable($date);
+        $m = $d->modify('first day of this month')->modify("+$months months");
+        $day = $d->format('d') === $d->format('t') ? (int) $m->format('t') : min((int) $d->format('d'), (int) $m->format('t'));
+        return $m->setDate((int) $m->format('Y'), (int) $m->format('m'), $day)->format('Y-m-d');
+    }
+
     public static function defaultAlertDays(): int { return max(1, min(365, (int) setting('contract_alert_days', '30'))); }
 
     /** Termenul-limită de denunțare: până atunci se poate opri prelungirea automată. */
@@ -282,7 +291,8 @@ final class Contracts
         $today = date('Y-m-d');
         foreach (Db::all(self::SELECT . " WHERE c.status='activ' AND c.end_date IS NOT NULL AND c.auto_renew=1 AND c.renew_months>0 AND c.end_date<?", [$today]) as $c) {
             $end = $c['end_date'];
-            while ($end < $today) $end = date('Y-m-d', strtotime("$end +{$c['renew_months']} months"));
+            // de fiecare dată de la data inițială, ca ziua să nu alunece de la o prelungire la alta
+            $k = 0; do $end = self::addMonths($c['end_date'], ++$k * (int) $c['renew_months']); while ($end < $today);
             Db::q('UPDATE contracts SET end_date=?, updated_at=?, version=version+1 WHERE id=? AND end_date=?', [$end, now(), $c['id'], $c['end_date']]);
             Audit::log('contract.prelungit', 'contract', (int) $c['id'], ['expira la' => [d($c['end_date']), d($end)], 'mod' => 'automat']);
             self::notify($c, 'Prelungit automat până la ' . d($end), "renew-{$c['id']}-$end");

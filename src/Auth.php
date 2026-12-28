@@ -11,6 +11,8 @@ final class Auth
     public static function user(): ?array { return self::$user; }
     public static function id(): int { return (int) (self::$user['id'] ?? 0); }
     public static function can(string $perm): bool { return self::$user !== null && in_array($perm, self::$user['perms'], true); }
+    /** Doar din consolă (autoverificarea): acționează ca utilizatorul dat, fără sesiune. */
+    public static function actAs(?array $u): void { if (PHP_SAPI !== 'cli') throw new LogicException('actAs doar din consolă'); self::$user = $u; }
     public static function need(string $perm): void { if (!self::can($perm)) throw new HttpError('Nu ai dreptul necesar pentru această operațiune.', 403); }
 
     public static function startSession(): void

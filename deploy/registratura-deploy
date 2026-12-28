@@ -77,9 +77,15 @@ if [ $MIGRATE = 1 ]; then
   # ca root, prin socket: utilizatorul aplicației nu are drept de ALTER/CREATE
   DB=$(php -r '$c = require $argv[1]; echo preg_match("/dbname=([^;]+)/", $c["db"]["dsn"], $m) ? $m[1] : "registratura";' "$APP/config/config.php")
   for f in "$STAGE"/sql/migrations/*.sql; do
+    # cele deja instalate au fost aplicate; rerularea ar reda, de exemplu, drepturile retrase între timp
+    [ ! -f "$APP/sql/migrations/${f##*/}" ] || continue
     if [ -f "$f" ]; then mariadb "$DB" < "$f" || { echo "Migrarea ${f##*/} a eșuat. Baza de date este în backup-ul de mai sus."; exit 1; }; echo "Migrare aplicată: ${f##*/}"; fi
   done
 fi
+
+# codul nou, pe baza de date reală, într-o tranzacție anulată: accesul la documente, numerotarea, jurnalul
+chmod 755 "$STAGE"
+runuser -u "$RUN_AS" -- env REGISTRATURA_CONFIG="$APP/config/config.php" php "$STAGE/bin/console.php" self-test || { echo "Autoverificarea a eșuat; nu instalez."; exit 1; }
 
 rm -rf "$PREV"; mkdir -m 700 "$PREV"; SWAP=1
 for d in "${DIRS[@]}"; do mv "$APP/$d" "$PREV/$d"; mv "$STAGE/$d" "$APP/$d"; done

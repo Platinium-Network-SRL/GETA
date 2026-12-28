@@ -32,6 +32,7 @@ Un administrator își poate acorda acces la un registru restricționat; operaț
 cd /opt/registratura
 runuser -u www-data -- php bin/console.php reset-password UTILIZATOR   # și 2FA
 runuser -u www-data -- php bin/console.php verify-audit                # cod de ieșire 2 = jurnal alterat
+runuser -u www-data -- php bin/console.php self-test                   # regulile de acces, numerotarea, jurnalul; nu modifică date
 runuser -u www-data -- php bin/console.php verify-files                # recalculează SHA-256
 runuser -u www-data -- php bin/console.php reindex
 runuser -u www-data -- php bin/console.php test-mail adresa@firma.ro
